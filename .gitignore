@@ -1,0 +1,27 @@
+
+# Java / Spring
+target/
+build/
+.gradle/
+*.class
+
+# Angular
+node_modules/
+dist/
+.angular/
+
+# Secrets
+.env
+application-local.yml
+application-local.properties
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
