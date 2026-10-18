@@ -1,0 +1,136 @@
+.container {
+  max-width: 850px;
+  margin: 40px auto;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  color: #2c3e50;
+  padding: 0 15px;
+
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+    h1 { margin: 0; font-size: 28px; font-weight: 700; color: #1a252f; }
+    p { margin-top: 6px; color: #7f8c8d; font-size: 15px; }
+  }
+
+  .search-card {
+    display: flex;
+    gap: 15px;
+    background: #ffffff;
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    align-items: flex-end;
+    flex-wrap: wrap;
+
+    .form-group {
+      flex: 1;
+      min-width: 170px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      label { font-size: 13px; font-weight: 600; color: #555; }
+      select, input {
+        padding: 10px 12px;
+        border: 1px solid #dcdde1;
+        border-radius: 8px;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.2s;
+        &:focus { border-color: #3498db; }
+      }
+    }
+
+    .btn-search {
+      padding: 11px 26px;
+      background: #e67e22;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background 0.2s;
+      &:hover { background: #d35400; }
+    }
+  }
+
+  .results-container {
+    margin-top: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+
+    .loading, .no-result {
+      text-align: center;
+      padding: 30px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      color: #7f8c8d;
+      font-size: 15px;
+    }
+
+    .sefer-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      transition: transform 0.2s, box-shadow 0.2s;
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      }
+
+      .sefer-info {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+
+        .sefer-header {
+          display: flex;
+          gap: 12px;
+          align-items: center;
+          .route { font-size: 18px; font-weight: 700; color: #2c3e50; }
+          .bus-model { font-size: 13px; color: #7f8c8d; background: #edf2f7; padding: 3px 8px; border-radius: 4px; }
+        }
+
+        .terminals { font-size: 14px; color: #4a5568; }
+        .time { font-size: 13.5px; color: #2b6cb0; font-weight: 500; }
+      }
+
+      .sefer-action {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+
+        .seats {
+          font-size: 12px;
+          color: #27ae60;
+          font-weight: 600;
+          &.alert { color: #e74c3c; font-weight: 700; }
+        }
+
+        .price { font-size: 24px; font-weight: 800; color: #2d3748; }
+
+        .btn-select {
+          padding: 9px 20px;
+          background: #27ae60;
+          color: white;
+          border: none;
+          border-radius: 8px;
+          font-weight: 600;
+          font-size: 14px;
+          cursor: pointer;
+          transition: background 0.2s;
+          &:hover { background: #219653; }
+        }
+      }
+    }
+  }
+}
