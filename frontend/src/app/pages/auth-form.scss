@@ -1,0 +1,88 @@
+// Giriş ve kayıt sayfalarının ortak stili
+.auth-sayfa {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.auth-kart {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 32px 28px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+
+  h1 { margin: 0; font-size: 24px; color: #1a252f; text-align: center; }
+  .alt-baslik { margin: -6px 0 6px; color: #7f8c8d; font-size: 14px; text-align: center; }
+
+  label {
+    flex: 1;
+    min-width: 0; // yan yana iki alan (Ad/Soyad) kartın dışına taşmasın
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+  }
+
+  .istege-bagli { font-weight: 400; color: #999; }
+
+  input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #dcdde1;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    &:focus { border-color: #3498db; }
+    &.ng-invalid.ng-touched { border-color: #e74c3c; }
+  }
+
+  .satir {
+    display: flex;
+    gap: 12px;
+  }
+
+  .hata {
+    padding: 10px 12px;
+    background: #fdecea;
+    border: 1px solid #f5c6cb;
+    border-radius: 8px;
+    color: #c0392b;
+    font-size: 14px;
+  }
+
+  .btn-ana {
+    margin-top: 6px;
+    padding: 11px;
+    background: #e67e22;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+    &:hover:not(:disabled) { background: #d35400; }
+    &:disabled { opacity: 0.6; cursor: not-allowed; }
+  }
+
+  .alt-link {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: #7f8c8d;
+    a { color: #d35400; font-weight: 600; }
+  }
+}

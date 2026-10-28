@@ -1,3 +1,88 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+import { misafirGuard, rolGuard } from './core/auth.guards';
+import { AuthService } from './core/auth.service';
+import { Panel } from './layout/panel';
+import { Giris } from './pages/giris/giris';
+import { Kayit } from './pages/kayit/kayit';
+import { SeferArama } from './pages/sefer-arama/sefer-arama';
+import { Yakinda } from './pages/yakinda/yakinda';
+
+/*Üç modül (müşteri, gişe, yönetici) aynı Panel iskeletini kullanır; menü data.menu'dan gelir.
+Yeni bir ekran yapıldığında ilgili satırdaki Yakinda yerine o ekranın component'i yazılır.*/
+export const routes: Routes = [
+  // Kök adres: giriş yapılmışsa rolün ana sayfası, yapılmamışsa giriş sayfası
+  { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).anaSayfa() },
+
+  { path: 'giris', component: Giris, canActivate: [misafirGuard] },
+  { path: 'kayit', component: Kayit, canActivate: [misafirGuard] },
+
+  {
+    path: 'musteri',
+    component: Panel,
+    canActivate: [rolGuard('MUSTERI')],
+    data: {
+      baslik: 'Müşteri',
+      menu: [
+        { etiket: 'Sefer Ara', yol: 'sefer-ara' },
+        { etiket: 'Biletlerim', yol: 'biletlerim' },
+        { etiket: 'Profil', yol: 'profil' },
+      ],
+    },
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'sefer-ara' },
+      { path: 'sefer-ara', component: SeferArama },
+      { path: 'biletlerim', component: Yakinda, data: { baslik: 'Biletlerim' } },
+      { path: 'profil', component: Yakinda, data: { baslik: 'Profil' } },
+    ],
+  },
+
+  {
+    path: 'gise',
+    component: Panel,
+    canActivate: [rolGuard('GISE_GOREVLISI')],
+    data: {
+      baslik: 'Gişe',
+      menu: [
+        { etiket: 'Bilet Satışı', yol: 'satis' },
+        { etiket: 'Bilet İptali', yol: 'iptal' },
+        { etiket: 'Günlük Satışlar', yol: 'gunluk-satislar' },
+      ],
+    },
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'satis' },
+      { path: 'satis', component: Yakinda, data: { baslik: 'Bilet Satışı' } },
+      { path: 'iptal', component: Yakinda, data: { baslik: 'Bilet İptali' } },
+      { path: 'gunluk-satislar', component: Yakinda, data: { baslik: 'Günlük Satışlar' } },
+    ],
+  },
+
+  {
+    path: 'yonetici',
+    component: Panel,
+    canActivate: [rolGuard('YONETICI')],
+    data: {
+      baslik: 'Yönetici',
+      menu: [
+        { etiket: 'Şehir / Terminal / Şube', yol: 'tanimlar' },
+        { etiket: 'Otobüsler', yol: 'otobusler' },
+        { etiket: 'Güzergahlar', yol: 'guzergahlar' },
+        { etiket: 'Seferler', yol: 'seferler' },
+        { etiket: 'Personel', yol: 'personel' },
+        { etiket: 'Raporlar', yol: 'raporlar' },
+      ],
+    },
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'tanimlar' },
+      { path: 'tanimlar', component: Yakinda, data: { baslik: 'Şehir / Terminal / Şube' } },
+      { path: 'otobusler', component: Yakinda, data: { baslik: 'Otobüsler' } },
+      { path: 'guzergahlar', component: Yakinda, data: { baslik: 'Güzergahlar' } },
+      { path: 'seferler', component: Yakinda, data: { baslik: 'Seferler' } },
+      { path: 'personel', component: Yakinda, data: { baslik: 'Personel' } },
+      { path: 'raporlar', component: Yakinda, data: { baslik: 'Raporlar' } },
+    ],
+  },
+
+  { path: '**', redirectTo: '' },
+];

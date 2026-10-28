@@ -1,0 +1,25 @@
+<div class="panel">
+  <header class="ust-bar">
+    <div class="marka">
+      <span class="logo">🚌 Otobüs Bileti</span>
+      <span class="modul">{{ baslik }}</span>
+    </div>
+    <div class="kullanici">
+      @if (auth.kullanici(); as kullanici) {
+        <span class="ad">{{ kullanici.ad }} {{ kullanici.soyad }}</span>
+      }
+      <button type="button" class="btn-cikis" (click)="auth.cikis()">Çıkış</button>
+    </div>
+  </header>
+
+  <div class="govde">
+    <nav class="menu">
+      @for (oge of menu; track oge.yol) {
+        <a [routerLink]="oge.yol" routerLinkActive="aktif">{{ oge.etiket }}</a>
+      }
+    </nav>
+    <main class="icerik">
+      <router-outlet />
+    </main>
+  </div>
+</div>

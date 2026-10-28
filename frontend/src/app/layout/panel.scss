@@ -1,0 +1,98 @@
+.panel {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ust-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #1a252f;
+  color: white;
+
+  .marka {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo { font-size: 18px; font-weight: 700; }
+
+  .modul {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #e67e22;
+  }
+
+  .kullanici {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  .btn-cikis {
+    padding: 6px 14px;
+    background: transparent;
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    cursor: pointer;
+    &:hover { background: rgba(255, 255, 255, 0.1); }
+  }
+}
+
+.govde {
+  flex: 1;
+  display: flex;
+}
+
+.menu {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 12px;
+  background: white;
+  border-right: 1px solid #e2e8f0;
+
+  a {
+    padding: 10px 14px;
+    border-radius: 8px;
+    color: #4a5568;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    &:hover { background: #f1f5f9; }
+    &.aktif { background: #fdebd9; color: #d35400; font-weight: 600; }
+  }
+}
+
+.icerik {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+}
+
+// Dar ekranda menü üstte yatay sıralanır
+@media (max-width: 720px) {
+  .ust-bar { padding: 12px 16px; }
+  .ust-bar .kullanici .ad { display: none; }
+  .govde { flex-direction: column; }
+  .menu {
+    width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px 16px;
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+    a { white-space: nowrap; }
+  }
+  .icerik { padding: 16px; }
+}

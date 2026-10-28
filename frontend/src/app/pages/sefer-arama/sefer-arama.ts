@@ -16,13 +16,13 @@ interface Sefer {
 }
 
 @Component({
-  selector: 'app-root',
+  selector: 'app-sefer-arama',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './app.html',
-  styleUrl: './app.scss'
+  templateUrl: './sefer-arama.html',
+  styleUrl: './sefer-arama.scss'
 })
-export class App {
+export class SeferArama {
   private http = inject(HttpClient);
 
   kalkisSehirId = signal<number>(2); // Ankara
