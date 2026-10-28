@@ -1,0 +1,47 @@
+<div class="auth-sayfa">
+  <form class="auth-kart" #form="ngForm" (ngSubmit)="kayitOl()">
+    <h1>🚌 Kayıt Ol</h1>
+    <p class="alt-baslik">Bilet almak için müşteri hesabı oluştur</p>
+
+    @if (hata()) {
+      <div class="hata">{{ hata() }}</div>
+    }
+
+    <div class="satir">
+      <label>
+        Ad
+        <input name="ad" [(ngModel)]="bilgi.ad" required maxlength="50" autocomplete="given-name" />
+      </label>
+      <label>
+        Soyad
+        <input name="soyad" [(ngModel)]="bilgi.soyad" required maxlength="50" autocomplete="family-name" />
+      </label>
+    </div>
+
+    <label>
+      E-posta
+      <input type="email" name="eposta" [(ngModel)]="bilgi.eposta" required email maxlength="100" autocomplete="email" />
+    </label>
+
+    <label>
+      <span>Telefon <span class="istege-bagli">(isteğe bağlı)</span></span>
+      <input type="tel" name="telefon" [(ngModel)]="bilgi.telefon" pattern="\+?[0-9]{10,14}" placeholder="05xxxxxxxxx" autocomplete="tel" />
+    </label>
+
+    <label>
+      <span>Şifre <span class="istege-bagli">(en az 8 karakter)</span></span>
+      <input type="password" name="sifre" [(ngModel)]="bilgi.sifre" required minlength="8" maxlength="72" autocomplete="new-password" />
+    </label>
+
+    <label>
+      Şifre (tekrar)
+      <input type="password" name="sifreTekrar" [(ngModel)]="sifreTekrar" required autocomplete="new-password" />
+    </label>
+
+    <button type="submit" class="btn-ana" [disabled]="form.invalid || gonderiliyor()">
+      {{ gonderiliyor() ? 'Kaydediliyor...' : 'Kayıt Ol' }}
+    </button>
+
+    <p class="alt-link">Zaten hesabın var mı? <a routerLink="/giris">Giriş yap</a></p>
+  </form>
+</div>

@@ -1,0 +1,26 @@
+<div class="auth-sayfa">
+  <form class="auth-kart" #form="ngForm" (ngSubmit)="girisYap()">
+    <h1>🚌 Giriş Yap</h1>
+    <p class="alt-baslik">Otobüs Bileti Sistemi</p>
+
+    @if (hata()) {
+      <div class="hata">{{ hata() }}</div>
+    }
+
+    <label>
+      E-posta
+      <input type="email" name="eposta" [(ngModel)]="eposta" required autocomplete="username" />
+    </label>
+
+    <label>
+      Şifre
+      <input type="password" name="sifre" [(ngModel)]="sifre" required autocomplete="current-password" />
+    </label>
+
+    <button type="submit" class="btn-ana" [disabled]="form.invalid || gonderiliyor()">
+      {{ gonderiliyor() ? 'Giriş yapılıyor...' : 'Giriş Yap' }}
+    </button>
+
+    <p class="alt-link">Hesabın yok mu? <a routerLink="/kayit">Kayıt ol</a></p>
+  </form>
+</div>

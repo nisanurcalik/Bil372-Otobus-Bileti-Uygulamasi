@@ -1,0 +1,30 @@
+package com.otobusbileti.backend.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+// Müşteri kayıt formundan gelen bilgiler. Personel kaydı yönetici modülünden yapılır.
+public record KayitIstegi(
+        @NotBlank(message = "Ad boş olamaz")
+        @Size(max = 50, message = "Ad en fazla 50 karakter olabilir")
+        String ad,
+
+        @NotBlank(message = "Soyad boş olamaz")
+        @Size(max = 50, message = "Soyad en fazla 50 karakter olabilir")
+        String soyad,
+
+        @NotBlank(message = "E-posta boş olamaz")
+        @Email(message = "Geçerli bir e-posta adresi girin")
+        @Size(max = 100, message = "E-posta en fazla 100 karakter olabilir")
+        String eposta,
+
+        @NotBlank(message = "Şifre boş olamaz")
+        @Size(min = 8, max = 72, message = "Şifre 8-72 karakter olmalı")
+        String sifre,
+
+        // İsteğe bağlı; girilirse yalnızca rakam (başta + olabilir)
+        @Pattern(regexp = "^$|^\\+?[0-9]{10,14}$", message = "Telefon 10-14 haneli olmalı")
+        String telefon
+) {}
