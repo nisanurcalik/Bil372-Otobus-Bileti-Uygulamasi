@@ -25,8 +25,8 @@ interface Sefer {
 export class App {
   private http = inject(HttpClient);
 
-  kalkisSehirId = signal<number>(1); // Ankara
-  varisSehirId = signal<number>(2);  // İstanbul
+  kalkisSehirId = signal<number>(2); // Ankara
+  varisSehirId = signal<number>(1);  // İstanbul
   tarih = signal<string>('2026-10-25');
 
   seferler = signal<Sefer[]>([]);
