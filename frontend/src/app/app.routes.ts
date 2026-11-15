@@ -8,6 +8,8 @@ import { Giris } from './pages/giris/giris';
 import { Kayit } from './pages/kayit/kayit';
 import { SeferArama } from './pages/sefer-arama/sefer-arama';
 import { Yakinda } from './pages/yakinda/yakinda';
+import { Otobusler } from './pages/yonetici/otobusler/otobusler';
+import { Tanimlar } from './pages/yonetici/tanimlar/tanimlar';
 
 /*Üç modül (müşteri, gişe, yönetici) aynı Panel iskeletini kullanır; menü data.menu'dan gelir.
 Yeni bir ekran yapıldığında ilgili satırdaki Yakinda yerine o ekranın component'i yazılır.*/
@@ -75,8 +77,8 @@ export const routes: Routes = [
     },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'tanimlar' },
-      { path: 'tanimlar', component: Yakinda, data: { baslik: 'Şehir / Terminal / Şube' } },
-      { path: 'otobusler', component: Yakinda, data: { baslik: 'Otobüsler' } },
+      { path: 'tanimlar', component: Tanimlar },
+      { path: 'otobusler', component: Otobusler },
       { path: 'guzergahlar', component: Yakinda, data: { baslik: 'Güzergahlar' } },
       { path: 'seferler', component: Yakinda, data: { baslik: 'Seferler' } },
       { path: 'personel', component: Yakinda, data: { baslik: 'Personel' } },

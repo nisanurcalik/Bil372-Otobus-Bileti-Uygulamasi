@@ -1,0 +1,87 @@
+// Otobüsler sayfasına özel: form genişlikleri, tablo + koltuk planı yerleşimi
+.form label.dar { flex: 0 1 140px; min-width: 120px; }
+
+.plaka { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+// Plan açıkken tablo solda, plan sağda; dar ekranda alt alta
+.duzen {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+
+  &.plan-acik { grid-template-columns: minmax(0, 1fr) auto; }
+  > .kart { margin-bottom: 0; }
+}
+
+@media (max-width: 900px) {
+  .duzen.plan-acik { grid-template-columns: 1fr; }
+}
+
+.plan {
+  min-width: 230px;
+
+  .plan-baslik {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    h3 { margin: 0; }
+  }
+
+  .ipucu { margin: 4px 0 12px; }
+}
+
+.lejant {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: #4a5568;
+
+  span { display: inline-flex; align-items: center; gap: 6px; }
+  .koltuk { width: 14px; height: 14px; font-size: 0; }
+}
+
+.otobus-govde {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px 16px;
+  border: 2px solid #cbd5e0;
+  border-radius: 28px 28px 10px 10px;
+  background: #f8fafc;
+
+  .on {
+    align-self: stretch;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #a0aec0;
+    letter-spacing: 0.05em;
+    padding-bottom: 6px;
+    margin-bottom: 4px;
+    border-bottom: 1px dashed #cbd5e0;
+  }
+}
+
+.sira { display: flex; gap: 6px; }
+
+.koltuk {
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px 7px 4px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  &.tekli { background: #fdebd9; border: 1px solid #f6c79a; color: #b9560f; }
+  &.ciftli { background: #e6f0fa; border: 1px solid #b3cde8; color: #2b6cb0; }
+  &.yok { visibility: hidden; }
+}
+
+.koridor { width: 22px; }

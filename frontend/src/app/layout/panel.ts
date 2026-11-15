@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../core/auth.service';
+import { OnayKutusu } from './onay-kutusu';
 
 export interface MenuOgesi {
   etiket: string;
@@ -12,7 +13,7 @@ export interface MenuOgesi {
 Başlık ve menü öğeleri route'un data alanından gelir (bkz. app.routes.ts).*/
 @Component({
   selector: 'app-panel',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, OnayKutusu],
   templateUrl: './panel.html',
   styleUrl: './panel.scss',
 })

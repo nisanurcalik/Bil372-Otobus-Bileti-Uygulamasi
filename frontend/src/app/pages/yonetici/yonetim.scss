@@ -1,0 +1,155 @@
+// Yönetici ekranlarının ortak stili (tanımlar, otobüsler; ileride güzergah/sefer/personel)
+:host { display: block; }
+
+h2 { margin: 0 0 4px; font-size: 22px; color: #1a252f; }
+.aciklama { margin: 0 0 20px; color: #7f8c8d; font-size: 14px; }
+
+.kart {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  margin-bottom: 20px;
+
+  h3 { margin: 0 0 14px; font-size: 16px; color: #2c3e50; }
+}
+
+// Sekmeler
+.sekmeler {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  overflow-x: auto;
+
+  button {
+    padding: 10px 16px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    color: #4a5568;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    &:hover { color: #d35400; }
+    &.aktif { color: #d35400; border-bottom-color: #e67e22; font-weight: 600; }
+  }
+
+  .sayi { color: #a0aec0; font-weight: 400; }
+}
+
+// Form
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+
+  label {
+    flex: 1;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+  }
+
+  input, select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #dcdde1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: white;
+    outline: none;
+    transition: border-color 0.2s;
+    &:focus { border-color: #3498db; }
+    &.ng-invalid.ng-touched { border-color: #e74c3c; }
+  }
+
+  .istege-bagli { font-weight: 400; color: #999; }
+  .butonlar { display: flex; gap: 8px; }
+}
+
+.ipucu { margin: 8px 0 0; font-size: 12.5px; color: #7f8c8d; }
+.ipucu.uyari { color: #c0392b; }
+
+// Butonlar
+.btn {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s;
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+.btn-ana { background: #e67e22; color: white; &:hover:not(:disabled) { background: #d35400; } }
+.btn-ikincil { background: #edf2f7; color: #4a5568; &:hover:not(:disabled) { background: #e2e8f0; } }
+
+.btn-satir {
+  padding: 5px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: white;
+  color: #4a5568;
+  font-size: 13px;
+  cursor: pointer;
+  &:hover { background: #f7fafc; }
+  &.sil { color: #c0392b; &:hover { background: #fdecea; border-color: #f5c6cb; } }
+  &.secili { background: #fdebd9; border-color: #f6c79a; color: #d35400; }
+}
+
+// Mesajlar
+.hata, .basari {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+
+  button { background: none; border: none; font-size: 16px; line-height: 1; cursor: pointer; color: inherit; }
+}
+.hata { background: #fdecea; border: 1px solid #f5c6cb; color: #c0392b; }
+.basari { background: #e8f6ee; border: 1px solid #b7e1c7; color: #1e7e46; }
+
+// Tablo
+.tablo-kutu { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #718096;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+
+  td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #2d3748; }
+  tr:last-child td { border-bottom: none; }
+  tr.duzenleniyor td { background: #fffaf3; }
+
+  .islem { text-align: right; white-space: nowrap; }
+  .islem-butonlari { display: inline-flex; gap: 6px; }
+  .soluk { color: #a0aec0; }
+}
+
+.bos { padding: 24px; text-align: center; color: #a0aec0; font-size: 14px; }
