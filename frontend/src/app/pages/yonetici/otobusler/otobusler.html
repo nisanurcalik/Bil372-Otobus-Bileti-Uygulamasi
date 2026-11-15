@@ -1,0 +1,114 @@
+<h2>Otobüsler</h2>
+<p class="aciklama">Otobüs eklendiğinde koltukları seçilen düzene göre otomatik oluşturulur. Seferi olan otobüs silinemez.</p>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+@if (basari()) {
+  <div class="basari">{{ basari() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+
+<div class="kart">
+  <h3>Yeni otobüs</h3>
+  <form class="form" #f="ngForm" (ngSubmit)="ekle(f)">
+    <label>
+      Plaka
+      <input name="plaka" [(ngModel)]="plaka" required maxlength="15" placeholder="06 ABC 123" />
+    </label>
+    <label>
+      Model
+      <input name="model" [(ngModel)]="model" required maxlength="50" placeholder="Mercedes-Benz Travego" />
+    </label>
+    <label class="dar">
+      Koltuk düzeni
+      <select name="koltukDuzeni" [ngModel]="koltukDuzeni" (ngModelChange)="duzenDegisti($event)" required>
+        <option value="2+1">2+1</option>
+        <option value="2+2">2+2</option>
+      </select>
+    </label>
+    <label class="dar">
+      Koltuk sayısı
+      <input type="number" name="koltukSayisi" [(ngModel)]="koltukSayisi" required min="9" max="60" />
+    </label>
+    <div class="butonlar">
+      <button type="submit" class="btn btn-ana" [disabled]="f.invalid || sayiUyarisi() !== null || gonderiliyor()">
+        {{ gonderiliyor() ? 'Ekleniyor...' : 'Ekle' }}
+      </button>
+    </div>
+  </form>
+  @if (sayiUyarisi(); as uyari) {
+    <p class="ipucu uyari">{{ uyari }}</p>
+  } @else if (koltukSayisi) {
+    <p class="ipucu">{{ sayiOzeti() }}</p>
+  }
+</div>
+
+<div class="duzen" [class.plan-acik]="secili() !== null">
+  <div class="kart tablo-kutu">
+    @if (yukleniyor()) {
+      <div class="bos">Yükleniyor...</div>
+    } @else if (otobusler().length === 0) {
+      <div class="bos">Henüz otobüs yok.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr><th>Plaka</th><th>Model</th><th>Düzen</th><th>Koltuk</th><th class="islem"></th></tr>
+        </thead>
+        <tbody>
+          @for (o of otobusler(); track o.otobusId) {
+            <tr [class.duzenleniyor]="secili()?.otobusId === o.otobusId">
+              <td class="plaka">{{ o.plaka }}</td>
+              <td>{{ o.model }}</td>
+              <td>{{ o.koltukDuzeni }}</td>
+              <td>{{ o.koltukSayisi }}</td>
+              <td class="islem">
+                <span class="islem-butonlari">
+                  <button class="btn-satir" [class.secili]="secili()?.otobusId === o.otobusId" (click)="koltuklariGoster(o)">
+                    Koltuklar
+                  </button>
+                  <button class="btn-satir sil" (click)="sil(o)">Sil</button>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (secili(); as o) {
+    <aside class="kart plan">
+      <div class="plan-baslik">
+        <h3>{{ o.plaka }}</h3>
+        <button type="button" class="btn-satir" (click)="secili.set(null)" aria-label="Planı kapat">×</button>
+      </div>
+      <p class="ipucu">{{ o.koltukDuzeni }} · {{ o.koltukSayisi }} koltuk</p>
+
+      <div class="lejant">
+        <span><i class="koltuk tekli"></i> Tekli</span>
+        <span><i class="koltuk ciftli"></i> Çiftli</span>
+      </div>
+
+      <div class="otobus-govde">
+        <div class="on">▲ Ön</div>
+        @for (sira of siralar(); track $index) {
+          <div class="sira">
+            @for (h of sira; track $index) {
+              @if (h === 'koridor') {
+                <div class="koridor"></div>
+              } @else if (h !== null) {
+                <div class="koltuk" [class.tekli]="h.koltukTipi === 'TEKLI'" [class.ciftli]="h.koltukTipi === 'CIFTLI'">
+                  {{ h.koltukNo }}
+                </div>
+              } @else {
+                <div class="koltuk yok"></div>
+              }
+            }
+          </div>
+        } @empty {
+          <div class="bos">Yükleniyor...</div>
+        }
+      </div>
+    </aside>
+  }
+</div>

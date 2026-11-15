@@ -1,0 +1,193 @@
+<h2>Şehir / Terminal / Şube</h2>
+<p class="aciklama">Her şehirde terminaller, her terminalde şubeler bulunur. Altında kayıt olan bir öğe silinemez.</p>
+
+<nav class="sekmeler">
+  <button [class.aktif]="sekme() === 'sehir'" (click)="sekmeSec('sehir')">
+    Şehirler <span class="sayi">({{ sehirler().length }})</span>
+  </button>
+  <button [class.aktif]="sekme() === 'terminal'" (click)="sekmeSec('terminal')">
+    Terminaller <span class="sayi">({{ terminaller().length }})</span>
+  </button>
+  <button [class.aktif]="sekme() === 'sube'" (click)="sekmeSec('sube')">
+    Şubeler <span class="sayi">({{ subeler().length }})</span>
+  </button>
+</nav>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+@if (basari()) {
+  <div class="basari">{{ basari() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+
+@switch (sekme()) {
+  <!-- ======================= ŞEHİR ======================= -->
+  @case ('sehir') {
+    <div class="kart">
+      <h3>{{ duzenlenenId() === null ? 'Yeni şehir' : 'Şehri düzenle' }}</h3>
+      <form class="form" #f="ngForm" (ngSubmit)="kaydet(f)">
+        <label>
+          Şehir adı
+          <input name="sehirAdi" [(ngModel)]="sehirAdi" required maxlength="50" />
+        </label>
+        <div class="butonlar">
+          <button type="submit" class="btn btn-ana" [disabled]="f.invalid || gonderiliyor()">
+            {{ duzenlenenId() === null ? 'Ekle' : 'Kaydet' }}
+          </button>
+          @if (duzenlenenId() !== null) {
+            <button type="button" class="btn btn-ikincil" (click)="vazgec(f)">Vazgeç</button>
+          }
+        </div>
+      </form>
+    </div>
+
+    <div class="kart tablo-kutu">
+      @if (yukleniyor()) {
+        <div class="bos">Yükleniyor...</div>
+      } @else if (sehirler().length === 0) {
+        <div class="bos">Henüz şehir yok.</div>
+      } @else {
+        <table>
+          <thead>
+            <tr><th>Şehir</th><th class="islem"></th></tr>
+          </thead>
+          <tbody>
+            @for (s of sehirler(); track s.sehirId) {
+              <tr [class.duzenleniyor]="duzenlenenId() === s.sehirId">
+                <td>{{ s.sehirAdi }}</td>
+                <td class="islem">
+                  <span class="islem-butonlari">
+                    <button class="btn-satir" (click)="sehirDuzenle(s)">Düzenle</button>
+                    <button class="btn-satir sil" (click)="sehirSil(s)">Sil</button>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+
+  <!-- ===================== TERMİNAL ====================== -->
+  @case ('terminal') {
+    <div class="kart">
+      <h3>{{ duzenlenenId() === null ? 'Yeni terminal' : 'Terminali düzenle' }}</h3>
+      <form class="form" #f="ngForm" (ngSubmit)="kaydet(f)">
+        <label>
+          Şehir
+          <select name="terminalSehirId" [(ngModel)]="terminalSehirId" required>
+            <option [ngValue]="null" disabled>Şehir seçin</option>
+            @for (s of sehirler(); track s.sehirId) {
+              <option [ngValue]="s.sehirId">{{ s.sehirAdi }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Terminal adı
+          <input name="terminalAdi" [(ngModel)]="terminalAdi" required maxlength="100" />
+        </label>
+        <div class="butonlar">
+          <button type="submit" class="btn btn-ana" [disabled]="f.invalid || gonderiliyor()">
+            {{ duzenlenenId() === null ? 'Ekle' : 'Kaydet' }}
+          </button>
+          @if (duzenlenenId() !== null) {
+            <button type="button" class="btn btn-ikincil" (click)="vazgec(f)">Vazgeç</button>
+          }
+        </div>
+      </form>
+    </div>
+
+    <div class="kart tablo-kutu">
+      @if (yukleniyor()) {
+        <div class="bos">Yükleniyor...</div>
+      } @else if (terminaller().length === 0) {
+        <div class="bos">Henüz terminal yok.</div>
+      } @else {
+        <table>
+          <thead>
+            <tr><th>Terminal</th><th>Şehir</th><th class="islem"></th></tr>
+          </thead>
+          <tbody>
+            @for (t of terminaller(); track t.terminalId) {
+              <tr [class.duzenleniyor]="duzenlenenId() === t.terminalId">
+                <td>{{ t.terminalAdi }}</td>
+                <td>{{ t.sehirAdi }}</td>
+                <td class="islem">
+                  <span class="islem-butonlari">
+                    <button class="btn-satir" (click)="terminalDuzenle(t)">Düzenle</button>
+                    <button class="btn-satir sil" (click)="terminalSil(t)">Sil</button>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+
+  <!-- ======================= ŞUBE ======================== -->
+  @case ('sube') {
+    <div class="kart">
+      <h3>{{ duzenlenenId() === null ? 'Yeni şube' : 'Şubeyi düzenle' }}</h3>
+      <form class="form" #f="ngForm" (ngSubmit)="kaydet(f)">
+        <label>
+          Terminal
+          <select name="subeTerminalId" [(ngModel)]="subeTerminalId" required>
+            <option [ngValue]="null" disabled>Terminal seçin</option>
+            @for (t of terminaller(); track t.terminalId) {
+              <option [ngValue]="t.terminalId">{{ t.sehirAdi }} – {{ t.terminalAdi }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Şube adı
+          <input name="subeAdi" [(ngModel)]="subeAdi" required maxlength="100" />
+        </label>
+        <label>
+          <span>Telefon <span class="istege-bagli">(isteğe bağlı)</span></span>
+          <input name="subeTelefon" [(ngModel)]="subeTelefon" pattern="^\+?[0-9]{10,14}$" placeholder="05xxxxxxxxx" />
+        </label>
+        <div class="butonlar">
+          <button type="submit" class="btn btn-ana" [disabled]="f.invalid || gonderiliyor()">
+            {{ duzenlenenId() === null ? 'Ekle' : 'Kaydet' }}
+          </button>
+          @if (duzenlenenId() !== null) {
+            <button type="button" class="btn btn-ikincil" (click)="vazgec(f)">Vazgeç</button>
+          }
+        </div>
+      </form>
+    </div>
+
+    <div class="kart tablo-kutu">
+      @if (yukleniyor()) {
+        <div class="bos">Yükleniyor...</div>
+      } @else if (subeler().length === 0) {
+        <div class="bos">Henüz şube yok.</div>
+      } @else {
+        <table>
+          <thead>
+            <tr><th>Şube</th><th>Terminal</th><th>Şehir</th><th>Telefon</th><th class="islem"></th></tr>
+          </thead>
+          <tbody>
+            @for (s of subeler(); track s.subeId) {
+              <tr [class.duzenleniyor]="duzenlenenId() === s.subeId">
+                <td>{{ s.subeAdi }}</td>
+                <td>{{ s.terminalAdi }}</td>
+                <td>{{ s.sehirAdi }}</td>
+                <td [class.soluk]="!s.telefon">{{ s.telefon || '—' }}</td>
+                <td class="islem">
+                  <span class="islem-butonlari">
+                    <button class="btn-satir" (click)="subeDuzenle(s)">Düzenle</button>
+                    <button class="btn-satir sil" (click)="subeSil(s)">Sil</button>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+}
