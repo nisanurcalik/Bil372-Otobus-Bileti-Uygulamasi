@@ -3,6 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
+// 1. Şehir kalıbını ekledik (veritabanından gelen ID ve isim için)
+interface Sehir {
+  sehirId: number;
+  sehirAdi: string;
+}
+
 interface Sefer {
   seferId: number;
   guzergahAdi: string;
@@ -25,21 +31,48 @@ interface Sefer {
 export class SeferArama {
   private http = inject(HttpClient);
 
-  kalkisSehirId = signal<number>(2); // Ankara
-  varisSehirId = signal<number>(1);  // İstanbul
-  tarih = signal<string>('2026-10-25');
+  // Şehirleri tutacak dinamik liste
+  sehirler = signal<Sehir[]>([]);
+  kalkisSehirId = signal<number | null>(null);
+  varisSehirId = signal<number | null>(null);
+  tarih = signal<string>(new Date().toISOString().split('T')[0]); // Bugünün tarihi
 
   seferler = signal<Sefer[]>([]);
   aramaYapildi = signal<boolean>(false);
   yukleniyor = signal<boolean>(false);
 
+  // Sayfa açılır açılmaz backend'den şehirleri çeker
+  constructor() {
+    this.sehirleriYukle();
+  }
+
+  sehirleriYukle() {
+    this.http.get<Sehir[]>('http://localhost:8080/api/seferler/sehirler').subscribe({
+      next: (data) => {
+        this.sehirler.set(data);
+        if (data.length >= 2) {
+          this.kalkisSehirId.set(data[0].sehirId);
+          this.varisSehirId.set(data[1].sehirId);
+        }
+      },
+      error: (err) => {
+        console.error('Şehirler yüklenirken hata oluştu:', err);
+      }
+    });
+  }
+
   seferAra() {
+    const kalkis = this.kalkisSehirId();
+    const varis = this.varisSehirId();
+    const tarihDegeri = this.tarih();
+
+    if (!kalkis || !varis || !tarihDegeri) {
+      alert('Lütfen kalkış şehri, varış şehri ve tarih seçiniz.');
+      return;
+    }
+
     this.yukleniyor.set(true);
     this.aramaYapildi.set(true);
-
-    const kalkis = Number(this.kalkisSehirId());
-    const varis = Number(this.varisSehirId());
-    const tarihDegeri = this.tarih();
 
     const url = `http://localhost:8080/api/seferler/ara?kalkisSehirId=${kalkis}&varisSehirId=${varis}&tarih=${tarihDegeri}`;
 

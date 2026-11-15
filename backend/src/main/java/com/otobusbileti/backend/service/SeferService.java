@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import com.otobusbileti.backend.dto.SeferAramaResponse;
+import com.otobusbileti.backend.dto.SehirResponse;
 
 @Service
 public class SeferService {
@@ -62,4 +63,13 @@ public class SeferService {
                 rs.getInt("bos_koltuk_sayisi")
         ), kalkisSehirId, varisSehirId, java.sql.Date.valueOf(tarih));
     }
+
+    public List<SehirResponse> sehirleriGetir() {
+        String sql = "SELECT sehir_id, sehir_adi FROM sehir ORDER BY sehir_adi ASC";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new SehirResponse(
+                rs.getInt("sehir_id"),
+                rs.getString("sehir_adi")
+        ));
+    }
+
 }

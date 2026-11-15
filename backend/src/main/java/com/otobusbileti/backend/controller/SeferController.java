@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.otobusbileti.backend.dto.SeferAramaResponse;
 import com.otobusbileti.backend.service.SeferService;
+import com.otobusbileti.backend.dto.SehirResponse;
 
 @RestController
 @RequestMapping("/api/seferler")
@@ -30,5 +31,10 @@ public class SeferController {
             @RequestParam Integer varisSehirId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tarih) {
         return seferService.seferAra(kalkisSehirId, varisSehirId, tarih);
+    }
+
+    @GetMapping("/sehirler")
+    public List<SehirResponse> sehirleriGetir() {
+        return seferService.sehirleriGetir();
     }
 }

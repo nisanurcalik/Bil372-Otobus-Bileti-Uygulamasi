@@ -9,16 +9,18 @@
     <div class="form-group">
       <label>Kalkış Şehri</label>
       <select [ngModel]="kalkisSehirId()" (ngModelChange)="kalkisSehirId.set($event)">
-        <option [value]="2">Ankara</option>
-        <option [value]="1">İstanbul</option>
+        @for (sehir of sehirler(); track sehir.sehirId) {
+          <option [value]="sehir.sehirId">{{ sehir.sehirAdi }}</option>
+        }
       </select>
     </div>
 
     <div class="form-group">
       <label>Varış Şehri</label>
       <select [ngModel]="varisSehirId()" (ngModelChange)="varisSehirId.set($event)">
-        <option [value]="2">Ankara</option>
-        <option [value]="1">İstanbul</option>
+        @for (sehir of sehirler(); track sehir.sehirId) {
+          <option [value]="sehir.sehirId">{{ sehir.sehirAdi }}</option>
+        }
       </select>
     </div>
 
