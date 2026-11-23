@@ -1,0 +1,121 @@
+// Biletlerim ve bilet detayı ekranlarının ortak stili (yonetim.scss'in üzerine)
+
+.bilet-listesi { display: flex; flex-direction: column; gap: 12px; }
+
+.bilet-kart {
+  margin-bottom: 0;
+  border-left: 4px solid #e67e22;
+
+  &.iptal {
+    border-left-color: #cbd5e0;
+    .saat, .sehir, .fiyat { color: #a0aec0; text-decoration: line-through; }
+  }
+}
+
+.bilet-ust, .bilet-alt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bilet-alt {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 14px;
+  color: #4a5568;
+}
+.fiyat { font-size: 18px; font-weight: 700; color: #2c3e50; }
+
+.etiketler { display: flex; gap: 6px; flex-wrap: wrap; }
+.etiket {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #edf2f7;
+  color: #4a5568;
+  font-size: 12px;
+  font-weight: 600;
+  &.yon { background: #fdebd9; color: #d35400; }
+  &.kirmizi { background: #fdecea; color: #c0392b; }
+  &.yesil { background: #e8f6ee; color: #1e7e46; }
+}
+
+// Kalkış → varış
+.rota {
+  display: grid;
+  grid-template-columns: 1fr minmax(80px, 1.2fr) 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+
+  .nokta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .nokta.sag { text-align: right; }
+  .saat { font-size: 22px; font-weight: 700; color: #2c3e50; }
+  .sehir { font-size: 15px; font-weight: 600; color: #2c3e50; }
+  .terminal { font-size: 12.5px; color: #7f8c8d; overflow: hidden; text-overflow: ellipsis; }
+
+  .ok {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #7f8c8d;
+    text-align: center;
+
+    i {
+      display: block;
+      width: 100%;
+      height: 2px;
+      background: #f6c79a;
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        right: -1px;
+        top: -4px;
+        border: 5px solid transparent;
+        border-left-color: #f6c79a;
+        border-right: 0;
+      }
+    }
+  }
+
+  &.buyuk { margin-top: 0; .saat { font-size: 28px; } .sehir { font-size: 17px; } }
+}
+
+// Detay sayfası
+.geri { display: inline-block; margin-bottom: 12px; color: #d35400; font-size: 14px; text-decoration: none; }
+.geri:hover { text-decoration: underline; }
+
+.detay-baslik {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+  h2 { margin-bottom: 8px; }
+}
+
+.detay-izgara {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  .kart { margin-bottom: 0; }
+}
+.detay-izgara + .kart { margin-top: 16px; }
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 14px;
+  dt { color: #7f8c8d; }
+  dd { margin: 0; color: #2d3748; font-weight: 500; }
+}
+.kirmizi-yazi { color: #c0392b !important; }
+
+a.btn-satir { text-decoration: none; display: inline-block; }
