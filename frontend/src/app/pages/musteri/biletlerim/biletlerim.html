@@ -1,0 +1,75 @@
+<h2>Biletlerim</h2>
+<p class="aciklama">Yaklaşan ve geçmiş yolculuklarınız. Bileti açıp ayrıntılarını görebilir, PDF olarak indirebilirsiniz.</p>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="hata.set(null)" aria-label="Kapat">×</button></div>
+}
+
+<div class="sekmeler">
+  <button type="button" [class.aktif]="sekme() === 'gelecek'" (click)="sekme.set('gelecek')">
+    Gelecek <span class="sayi">({{ gelecek().length }})</span>
+  </button>
+  <button type="button" [class.aktif]="sekme() === 'gecmis'" (click)="sekme.set('gecmis')">
+    Geçmiş <span class="sayi">({{ gecmis().length }})</span>
+  </button>
+</div>
+
+@if (yukleniyor()) {
+  <div class="kart bos">Yükleniyor...</div>
+} @else {
+  <div class="bilet-listesi">
+    @for (b of gosterilen(); track b.biletId) {
+      <div class="kart bilet-kart" [class.iptal]="b.biletDurumu === 'IPTAL' || b.seferDurumu === 'IPTAL'">
+        <div class="bilet-ust">
+          <div class="etiketler">
+            <span class="etiket">Sipariş #{{ b.siparisId }}</span>
+            @if (b.yon !== 'TEK_YON') {
+              <span class="etiket yon">{{ yonEtiketi[b.yon] }}</span>
+            }
+            @if (b.seferDurumu === 'IPTAL') {
+              <span class="etiket kirmizi">Sefer iptal</span>
+            } @else if (b.biletDurumu === 'IPTAL') {
+              <span class="etiket kirmizi">İptal</span>
+            }
+          </div>
+          <span class="fiyat">{{ b.biletFiyati | tl }}</span>
+        </div>
+
+        <div class="rota">
+          <div class="nokta">
+            <span class="saat">{{ b.kalkisZamani | date: 'HH:mm' }}</span>
+            <span class="sehir">{{ b.kalkisSehri }}</span>
+            <span class="terminal">{{ b.kalkisTerminali }}</span>
+          </div>
+          <div class="ok">
+            <span>{{ b.kalkisZamani | date: 'dd.MM.yyyy' }}</span>
+            <i></i>
+          </div>
+          <div class="nokta sag">
+            <span class="saat">~{{ b.tahminiVarisZamani | date: 'HH:mm' }}</span>
+            <span class="sehir">{{ b.varisSehri }}</span>
+            <span class="terminal">{{ b.varisTerminali }}</span>
+          </div>
+        </div>
+
+        <div class="bilet-alt">
+          <span>Koltuk <strong>{{ b.koltukNo }}</strong> · {{ b.yolcuAdSoyad }}</span>
+          <span class="islem-butonlari">
+            <button type="button" class="btn-satir" (click)="pdfIndir(b)" [disabled]="indiriliyor() === b.biletId">
+              {{ indiriliyor() === b.biletId ? 'İndiriliyor...' : 'PDF' }}
+            </button>
+            <a class="btn-satir secili" [routerLink]="[b.biletId]">Detay</a>
+          </span>
+        </div>
+      </div>
+    } @empty {
+      <div class="kart bos">
+        @if (sekme() === 'gelecek') {
+          Yaklaşan yolculuğunuz yok. <a routerLink="../sefer-ara">Sefer arayın</a>
+        } @else {
+          Geçmiş yolculuğunuz yok.
+        }
+      </div>
+    }
+  </div>
+}

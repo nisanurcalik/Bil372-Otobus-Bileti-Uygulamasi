@@ -1,0 +1,113 @@
+<a class="geri" routerLink="..">← Biletlerim</a>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="hata.set(null)" aria-label="Kapat">×</button></div>
+}
+
+@if (yukleniyor()) {
+  <div class="kart bos">Yükleniyor...</div>
+} @else if (bilet(); as b) {
+  <div class="detay-baslik">
+    <div>
+      <h2>Bilet #{{ b.biletId }}</h2>
+      <div class="etiketler">
+        <span class="etiket">Sipariş #{{ b.siparisId }}</span>
+        <span class="etiket yon">{{ b.seyahatTipi === 'GIDIS_DONUS' ? 'Gidiş-dönüş · ' + yonEtiketi[b.yon] : 'Tek yön' }}</span>
+        @if (b.seferDurumu === 'IPTAL') {
+          <span class="etiket kirmizi">Sefer iptal</span>
+        } @else if (b.biletDurumu === 'IPTAL') {
+          <span class="etiket kirmizi">Bilet iptal</span>
+        } @else if (b.gecmis) {
+          <span class="etiket">Seyahat tamamlandı</span>
+        } @else {
+          <span class="etiket yesil">Aktif</span>
+        }
+      </div>
+    </div>
+    <button type="button" class="btn btn-ana" (click)="pdfIndir()" [disabled]="indiriliyor()">
+      {{ indiriliyor() ? 'İndiriliyor...' : 'PDF indir' }}
+    </button>
+  </div>
+
+  <div class="kart bilet-kart" [class.iptal]="b.biletDurumu === 'IPTAL' || b.seferDurumu === 'IPTAL'">
+    <div class="rota buyuk">
+      <div class="nokta">
+        <span class="saat">{{ b.kalkisZamani | date: 'HH:mm' }}</span>
+        <span class="sehir">{{ b.kalkisSehri }}</span>
+        <span class="terminal">{{ b.kalkisTerminali }}</span>
+      </div>
+      <div class="ok">
+        <span>{{ b.kalkisZamani | date: 'dd.MM.yyyy' }} · {{ sure(b.tahminiSureDakika) }}</span>
+        <i></i>
+        <span>{{ b.mesafeKm }} km</span>
+      </div>
+      <div class="nokta sag">
+        <span class="saat">~{{ b.tahminiVarisZamani | date: 'HH:mm' }}</span>
+        <span class="sehir">{{ b.varisSehri }}</span>
+        <span class="terminal">{{ b.varisTerminali }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="detay-izgara">
+    <div class="kart">
+      <h3>Sefer</h3>
+      <dl>
+        <dt>Güzergah</dt><dd>{{ b.guzergahAdi }}</dd>
+        <dt>Sefer no</dt><dd>{{ b.seferId }}</dd>
+        <dt>Kalkış</dt><dd>{{ b.kalkisZamani | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        <dt>Tahmini varış</dt><dd>{{ b.tahminiVarisZamani | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        <dt>Otobüs</dt><dd>{{ b.plaka }} · {{ b.otobusModeli }}</dd>
+      </dl>
+    </div>
+
+    <div class="kart">
+      <h3>Koltuk ve yolcu</h3>
+      <dl>
+        <dt>Koltuk</dt><dd>{{ b.koltukNo }} ({{ b.koltukTipi === 'TEKLI' ? 'tekli' : 'çiftli' }}, {{ b.koltukDuzeni }})</dd>
+        <dt>Yolcu</dt><dd>{{ b.yolcuAdSoyad }}</dd>
+        <dt>T.C. kimlik no</dt><dd>{{ b.yolcuTc }}</dd>
+        <dt>Cinsiyet</dt><dd>{{ b.cinsiyet === 'K' ? 'Kadın' : 'Erkek' }}</dd>
+      </dl>
+    </div>
+
+    <div class="kart">
+      <h3>Ödeme</h3>
+      <dl>
+        <dt>Bilet fiyatı</dt><dd>{{ b.biletFiyati | tl }}</dd>
+        <dt>Sipariş toplamı</dt><dd>{{ b.odemeTutari | tl }}</dd>
+        <dt>Yöntem</dt><dd>{{ b.odemeYontemi === 'NAKIT' ? 'Nakit' : 'Kredi kartı' }}</dd>
+        <dt>Durum</dt>
+        <dd [class.kirmizi-yazi]="b.odemeDurumu === 'IADE_EDILDI'">
+          {{ b.odemeDurumu === 'IADE_EDILDI' ? 'İade edildi' : 'Başarılı' }}
+        </dd>
+        <dt>Satış</dt><dd>{{ b.satisKanali === 'GISE' ? 'Gişe · ' + b.subeAdi : 'Online' }}</dd>
+        <dt>Sipariş tarihi</dt><dd>{{ b.siparisTarihi | date: 'dd.MM.yyyy HH:mm' }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  @if (b.siparisBiletleri.length > 0) {
+    <div class="kart tablo-kutu">
+      <h3>Bu siparişteki diğer biletler</h3>
+      <table>
+        <thead>
+          <tr><th>Bilet</th><th>Yön</th><th>Güzergah</th><th>Kalkış</th><th>Koltuk</th><th>Yolcu</th><th class="islem"></th></tr>
+        </thead>
+        <tbody>
+          @for (d of b.siparisBiletleri; track d.biletId) {
+            <tr>
+              <td>#{{ d.biletId }}</td>
+              <td>{{ yonEtiketi[d.yon] }}</td>
+              <td>{{ d.guzergahAdi }}</td>
+              <td>{{ d.kalkisZamani | date: 'dd.MM.yyyy HH:mm' }}</td>
+              <td>{{ d.koltukNo }}</td>
+              <td>{{ d.yolcuAdSoyad }}</td>
+              <td class="islem"><a class="btn-satir" [routerLink]="['..', d.biletId]">Aç</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
