@@ -6,6 +6,8 @@ import { AuthService } from './core/auth.service';
 import { Panel } from './layout/panel';
 import { Giris } from './pages/giris/giris';
 import { Kayit } from './pages/kayit/kayit';
+import { BiletDetay } from './pages/musteri/bilet-detay/bilet-detay';
+import { Biletlerim } from './pages/musteri/biletlerim/biletlerim';
 import { SeferArama } from './pages/sefer-arama/sefer-arama';
 import { Yakinda } from './pages/yakinda/yakinda';
 import { Otobusler } from './pages/yonetici/otobusler/otobusler';
@@ -35,7 +37,8 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'sefer-ara' },
       { path: 'sefer-ara', component: SeferArama },
-      { path: 'biletlerim', component: Yakinda, data: { baslik: 'Biletlerim' } },
+      { path: 'biletlerim', component: Biletlerim },
+      { path: 'biletlerim/:id', component: BiletDetay },
       { path: 'profil', component: Yakinda, data: { baslik: 'Profil' } },
     ],
   },
