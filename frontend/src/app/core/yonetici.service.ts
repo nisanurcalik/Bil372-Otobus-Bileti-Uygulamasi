@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -47,9 +47,77 @@ export interface OtobusBilgisi {
   koltukSayisi: number;
 }
 
+export interface Guzergah {
+  guzergahId: number;
+  guzergahAdi: string;
+  kalkisTerminalId: number;
+  kalkisTerminalAdi: string;
+  kalkisSehirAdi: string;
+  varisTerminalId: number;
+  varisTerminalAdi: string;
+  varisSehirAdi: string;
+  tahminiSure: number; // dakika
+  mesafeKm: number;
+  seferSayisi: number;
+}
+
+export interface GuzergahBilgisi {
+  guzergahAdi: string; // boşsa backend "Kalkış şehri - Varış şehri" yazar
+  kalkisTerminalId: number;
+  varisTerminalId: number;
+  tahminiSure: number;
+  mesafeKm: number;
+}
+
+export interface Personel {
+  kullaniciId: number;
+  adSoyad: string;
+  sicilNo: string;
+}
+
+export interface YonetimSeferi {
+  seferId: number;
+  guzergahId: number;
+  guzergahAdi: string;
+  otobusId: number;
+  plaka: string;
+  kalkisZamani: string; // "2026-11-27T08:00:00"
+  tahminiVaris: string;
+  tabanFiyat: number;
+  seferDurumu: 'AKTIF' | 'IPTAL';
+  kalkti: boolean;
+  muavinId: number;
+  muavinAdi: string;
+  sofor1Id: number | null;
+  sofor1Adi: string | null;
+  sofor2Id: number | null;
+  sofor2Adi: string | null;
+  satilanKoltuk: number;
+  toplamKoltuk: number;
+}
+
+export interface SeferAtamasi {
+  muavinId: number;
+  sofor1Id: number;
+  sofor2Id: number | null;
+}
+
+export interface SeferPlani extends SeferAtamasi {
+  guzergahId: number;
+  otobusId: number;
+  kalkisZamani: string; // "2026-11-27T08:00"
+  tabanFiyat: number;
+}
+
+export interface SeferIptalSonucu {
+  seferId: number;
+  iptalEdilenBilet: number;
+  iadeEdilenSiparis: number;
+}
+
 const YONETICI_URL = `${API_URL}/yonetici`;
 
-/*Yönetici modülünün backend çağrıları (TanimController, OtobusController).
+/*Yönetici modülünün backend çağrıları (TanimController, OtobusController, GuzergahController, SeferYonetimController).
 Token auth.interceptor tarafından eklenir.*/
 @Injectable({ providedIn: 'root' })
 export class YoneticiService {
@@ -109,5 +177,42 @@ export class YoneticiService {
   }
   otobusSil(otobusId: number): Observable<void> {
     return this.http.delete<void>(`${YONETICI_URL}/otobusler/${otobusId}`);
+  }
+
+  // ---- Güzergah
+  guzergahlar(): Observable<Guzergah[]> {
+    return this.http.get<Guzergah[]>(`${YONETICI_URL}/guzergahlar`);
+  }
+  guzergahKaydet(id: number | null, bilgi: GuzergahBilgisi): Observable<Guzergah> {
+    return id === null
+      ? this.http.post<Guzergah>(`${YONETICI_URL}/guzergahlar`, bilgi)
+      : this.http.put<Guzergah>(`${YONETICI_URL}/guzergahlar/${id}`, bilgi);
+  }
+  guzergahSil(id: number): Observable<void> {
+    return this.http.delete<void>(`${YONETICI_URL}/guzergahlar/${id}`);
+  }
+
+  // ---- Sefer
+  seferler(tarih: string, guzergahId: number | null): Observable<YonetimSeferi[]> {
+    let params = new HttpParams().set('tarih', tarih);
+    if (guzergahId !== null) params = params.set('guzergahId', guzergahId);
+    return this.http.get<YonetimSeferi[]>(`${YONETICI_URL}/seferler`, { params });
+  }
+  seferPlanla(plan: SeferPlani): Observable<YonetimSeferi> {
+    return this.http.post<YonetimSeferi>(`${YONETICI_URL}/seferler`, plan);
+  }
+  atamaGuncelle(seferId: number, atama: SeferAtamasi): Observable<YonetimSeferi> {
+    return this.http.put<YonetimSeferi>(`${YONETICI_URL}/seferler/${seferId}/atama`, atama);
+  }
+  seferIptal(seferId: number): Observable<SeferIptalSonucu> {
+    return this.http.post<SeferIptalSonucu>(`${YONETICI_URL}/seferler/${seferId}/iptal`, null);
+  }
+
+  // ---- Şoför / muavin seçim listeleri
+  soforler(): Observable<Personel[]> {
+    return this.http.get<Personel[]>(`${YONETICI_URL}/soforler`);
+  }
+  muavinler(): Observable<Personel[]> {
+    return this.http.get<Personel[]>(`${YONETICI_URL}/muavinler`);
   }
 }

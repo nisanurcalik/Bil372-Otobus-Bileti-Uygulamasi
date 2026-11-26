@@ -10,7 +10,9 @@ import { BiletDetay } from './pages/musteri/bilet-detay/bilet-detay';
 import { Biletlerim } from './pages/musteri/biletlerim/biletlerim';
 import { SeferArama } from './pages/sefer-arama/sefer-arama';
 import { Yakinda } from './pages/yakinda/yakinda';
+import { Guzergahlar } from './pages/yonetici/guzergahlar/guzergahlar';
 import { Otobusler } from './pages/yonetici/otobusler/otobusler';
+import { Seferler } from './pages/yonetici/seferler/seferler';
 import { Tanimlar } from './pages/yonetici/tanimlar/tanimlar';
 
 /*Üç modül (müşteri, gişe, yönetici) aynı Panel iskeletini kullanır; menü data.menu'dan gelir.
@@ -82,8 +84,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'tanimlar' },
       { path: 'tanimlar', component: Tanimlar },
       { path: 'otobusler', component: Otobusler },
-      { path: 'guzergahlar', component: Yakinda, data: { baslik: 'Güzergahlar' } },
-      { path: 'seferler', component: Yakinda, data: { baslik: 'Seferler' } },
+      { path: 'guzergahlar', component: Guzergahlar },
+      { path: 'seferler', component: Seferler },
       { path: 'personel', component: Yakinda, data: { baslik: 'Personel' } },
       { path: 'raporlar', component: Yakinda, data: { baslik: 'Raporlar' } },
     ],

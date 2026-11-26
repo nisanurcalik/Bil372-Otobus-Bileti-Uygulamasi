@@ -59,16 +59,17 @@
 			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 
-		<!-- Bilet PDF'i (Furkan, Hafta 3). fonts-extra: Türkçe karakterler için gömülen Liberation Sans -->
+		<!-- Bilet PDF'i (Furkan, Hafta 3). fonts-extra: Türkçe karakterler için gömülen Liberation Sans.
+		     1.4.x kullanılıyor: OpenPDF 2.1+ Java 21 ile derlendiği için JDK 17'de UnsupportedClassVersionError veriyor. -->
 		<dependency>
 			<groupId>com.github.librepdf</groupId>
 			<artifactId>openpdf</artifactId>
-			<version>2.2.2</version>
+			<version>1.4.2</version>
 		</dependency>
 		<dependency>
 			<groupId>com.github.librepdf</groupId>
 			<artifactId>openpdf-fonts-extra</artifactId>
-			<version>2.2.2</version>
+			<version>1.4.2</version>
 		</dependency>
 
 		<dependency>

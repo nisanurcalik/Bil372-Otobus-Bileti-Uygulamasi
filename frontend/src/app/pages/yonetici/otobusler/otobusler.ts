@@ -11,6 +11,16 @@ type Hucre = Koltuk | 'koridor' | null;
 // Düzene göre önerilen koltuk sayısı (yönetici değiştirebilir)
 const ONERILEN_SAYI: Record<KoltukDuzeni, number> = { '2+1': 39, '2+2': 40 };
 
+/*Plakayı backend'in kaydedeceği biçime getirir (OtobusService.plakaDuzenle ile aynı kural):
+il kodu (01–81) + 1–3 harf + 2–4 rakam; "06tst001" → "06 TST 001". Geçersizse null.*/
+export function plakaDuzenle(girilen: string): string | null {
+  const m = /^(\d{2})([A-Z]{1,3})(\d{2,4})$/.exec(girilen.replace(/\s+/g, '').toUpperCase());
+  if (!m) return null;
+  const il = Number(m[1]);
+  if (il < 1 || il > 81) return null;
+  return `${m[1]} ${m[2]} ${m[3]}`;
+}
+
 /*Yönetici: otobüs ekleme ve listeleme.
 Otobüs eklenince koltukları backend'de aynı transaction içinde otomatik oluşturulur.
 Listeden "Koltuklar" seçilince koltuk planı çizilir:
@@ -80,6 +90,15 @@ export class Otobusler {
   duzenDegisti(duzen: KoltukDuzeni) {
     this.koltukDuzeni = duzen;
     this.koltukSayisi = ONERILEN_SAYI[duzen];
+  }
+
+  // Plaka alanının altındaki önizleme: boşken gösterilmez, geçersizse uyarı verilir
+  plakaOnizleme(): { gecerli: boolean; metin: string } | null {
+    if (!this.plaka.trim()) return null;
+    const duzenli = plakaDuzenle(this.plaka);
+    return duzenli
+      ? { gecerli: true, metin: `Kaydedilecek plaka: ${duzenli}` }
+      : { gecerli: false, metin: 'Geçersiz plaka. Örnek: 06 ABC 123 (il kodu 01–81 + 1-3 harf + 2-4 rakam)' };
   }
 
   // 2+1 düzende her sırada 3 koltuk var; sayı 3'ün katı olmalı (backend de kontrol ediyor)
