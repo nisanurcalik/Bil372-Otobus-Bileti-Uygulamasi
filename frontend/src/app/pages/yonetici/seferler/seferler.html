@@ -1,0 +1,243 @@
+<div class="baslik-satiri">
+  <div>
+    <h2>Seferler</h2>
+    <p class="aciklama">
+      Sefer planlayın, şoför/muavin atayın ya da iptal edin. Seferin otobüsü ve saati sonradan değişmez; yanlış planlanan sefer iptal edilip yeniden planlanır.
+    </p>
+  </div>
+  @if (!formAcik()) {
+    <button type="button" class="btn btn-ana" (click)="formuAc()">+ Yeni sefer</button>
+  }
+</div>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+@if (basari()) {
+  <div class="basari">{{ basari() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+
+<!-- ===================== PLANLAMA FORMU ===================== -->
+@if (formAcik()) {
+  <div class="kart">
+    <h3>Yeni sefer</h3>
+    <form class="form" #f="ngForm" (ngSubmit)="planla(f)">
+      <label>
+        Güzergah
+        <select name="guzergahId" [(ngModel)]="guzergahId" required>
+          <option [ngValue]="null" disabled>Güzergah seçin</option>
+          @for (g of guzergahlar(); track g.guzergahId) {
+            <option [ngValue]="g.guzergahId">{{ g.guzergahAdi }} ({{ sureYazisi(g.tahminiSure) }})</option>
+          }
+        </select>
+      </label>
+      <label>
+        Otobüs
+        <select name="otobusId" [(ngModel)]="otobusId" required>
+          <option [ngValue]="null" disabled>Otobüs seçin</option>
+          @for (o of otobusler(); track o.otobusId) {
+            <option [ngValue]="o.otobusId">{{ o.plaka }} · {{ o.koltukDuzeni }} · {{ o.koltukSayisi }} koltuk</option>
+          }
+        </select>
+      </label>
+      <label class="dar">
+        Kalkış tarihi
+        <input type="date" name="kalkisTarihi" [(ngModel)]="kalkisTarihi" required [min]="bugununTarihi()" />
+      </label>
+      <label class="saat-secimi">
+        Saat
+        <span class="saat-dakika">
+          <select name="kalkisSaat" [(ngModel)]="kalkisSaat" required aria-label="Saat">
+            @for (s of SAATLER; track s) {
+              <option [ngValue]="s">{{ iki(s) }}</option>
+            }
+          </select>
+          <b>:</b>
+          <select name="kalkisDakika" [(ngModel)]="kalkisDakika" required aria-label="Dakika">
+            @for (d of DAKIKALAR; track d) {
+              <option [ngValue]="d">{{ iki(d) }}</option>
+            }
+          </select>
+        </span>
+      </label>
+      <label class="dar">
+        Taban fiyat (TL)
+        <input type="number" name="tabanFiyat" [(ngModel)]="tabanFiyat" required min="1" max="99999" step="0.01" />
+      </label>
+
+      <div class="satir-kirici"></div>
+
+      <label>
+        Muavin
+        <select name="muavinId" [(ngModel)]="muavinId" required>
+          <option [ngValue]="null" disabled>Muavin seçin</option>
+          @for (p of muavinler(); track p.kullaniciId) {
+            <option [ngValue]="p.kullaniciId">{{ p.adSoyad }} ({{ p.sicilNo }})</option>
+          }
+        </select>
+      </label>
+      <label>
+        1. şoför
+        <select name="sofor1Id" [(ngModel)]="sofor1Id" required>
+          <option [ngValue]="null" disabled>Şoför seçin</option>
+          @for (p of soforler(); track p.kullaniciId) {
+            <option [ngValue]="p.kullaniciId">{{ p.adSoyad }} ({{ p.sicilNo }})</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>2. şoför <span class="istege-bagli">(isteğe bağlı)</span></span>
+        <select name="sofor2Id" [(ngModel)]="sofor2Id">
+          <option [ngValue]="null">—</option>
+          @for (p of soforler(); track p.kullaniciId) {
+            <option [ngValue]="p.kullaniciId">{{ p.adSoyad }} ({{ p.sicilNo }})</option>
+          }
+        </select>
+      </label>
+      <div class="butonlar">
+        <button
+          type="submit"
+          class="btn btn-ana"
+          [disabled]="f.invalid || ayniSofor(sofor1Id, sofor2Id) || gecmisKalkis() || gonderiliyor()"
+        >
+          {{ gonderiliyor() ? 'Planlanıyor...' : 'Planla' }}
+        </button>
+        <button type="button" class="btn btn-ikincil" (click)="vazgec(f)">Vazgeç</button>
+      </div>
+    </form>
+    @if (gecmisKalkis()) {
+      <p class="ipucu uyari">Kalkış zamanı ileri bir tarih olmalı</p>
+    } @else if (kalkisOzeti(); as ozet) {
+      <p class="ipucu">
+        Kalkış: <strong>{{ ozet }}</strong>
+        @if (tahminiVaris(); as varis) { · Tahmini varış: {{ varis }} }
+      </p>
+    }
+    @if (ayniSofor(sofor1Id, sofor2Id)) {
+      <p class="ipucu uyari">1. ve 2. şoför aynı kişi olamaz</p>
+    }
+  </div>
+}
+
+<!-- ========================= FİLTRE ========================= -->
+<div class="kart filtre">
+  <div class="gun-secici">
+    <button type="button" class="btn-satir" (click)="gunKaydir(-1)" aria-label="Önceki gün">‹</button>
+    <input type="date" name="tarih" [(ngModel)]="tarih" (change)="seferleriYukle()" />
+    <button type="button" class="btn-satir" (click)="gunKaydir(1)" aria-label="Sonraki gün">›</button>
+    <button type="button" class="btn-satir" (click)="bugun()">Bugün</button>
+  </div>
+  <select name="filtreGuzergahId" [(ngModel)]="filtreGuzergahId" (ngModelChange)="seferleriYukle()">
+    <option [ngValue]="null">Tüm güzergahlar</option>
+    @for (g of guzergahlar(); track g.guzergahId) {
+      <option [ngValue]="g.guzergahId">{{ g.guzergahAdi }}</option>
+    }
+  </select>
+  <span class="ozet">{{ seferler().length }} sefer · {{ aktifSayisi() }} aktif</span>
+</div>
+
+<!-- ========================= LİSTE ========================== -->
+<div class="kart tablo-kutu">
+  @if (yukleniyor()) {
+    <div class="bos">Yükleniyor...</div>
+  } @else if (seferler().length === 0) {
+    <div class="bos">Bu gün için sefer yok.</div>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Saat</th><th>Güzergah</th><th>Otobüs</th><th>Personel</th><th>Doluluk</th><th>Fiyat</th><th>Durum</th>
+          <th class="islem"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of seferler(); track s.seferId) {
+          <tr [class.duzenleniyor]="atamaSeferId() === s.seferId" [class.iptal]="s.seferDurumu === 'IPTAL'">
+            <td class="saat">
+              <strong>{{ saat(s.kalkisZamani) }}</strong>
+              <span class="soluk">→ {{ saat(s.tahminiVaris) }}@if (gunFarki(s) > 0) {<sup>+{{ gunFarki(s) }}</sup>}</span>
+            </td>
+            <td>{{ s.guzergahAdi }}</td>
+            <td class="plaka">{{ s.plaka }}</td>
+            <td class="personel">
+              <div><span class="rol">Ş</span> {{ s.sofor1Adi ?? '—' }}@if (s.sofor2Adi) {, {{ s.sofor2Adi }} }</div>
+              <div><span class="rol">M</span> {{ s.muavinAdi }}</div>
+            </td>
+            <td>
+              <div class="doluluk" [title]="doluluk(s) + '%'">
+                <div class="cubuk"><div class="dolu" [style.width.%]="doluluk(s)"></div></div>
+                <span>{{ s.satilanKoltuk }}/{{ s.toplamKoltuk }}</span>
+              </div>
+            </td>
+            <td class="fiyat">{{ s.tabanFiyat | tl }}</td>
+            <td>
+              @if (s.seferDurumu === 'IPTAL') {
+                <span class="rozet iptal">İptal</span>
+              } @else if (s.kalkti) {
+                <span class="rozet kalkti">Kalktı</span>
+              } @else {
+                <span class="rozet aktif">Aktif</span>
+              }
+            </td>
+            <td class="islem">
+              @if (degistirilebilir(s)) {
+                <span class="islem-butonlari">
+                  <button class="btn-satir" [class.secili]="atamaSeferId() === s.seferId" (click)="atamaAc(s)">Personel</button>
+                  <button class="btn-satir sil" (click)="iptal(s)">İptal et</button>
+                </span>
+              }
+            </td>
+          </tr>
+
+          @if (atamaSeferId() === s.seferId) {
+            <tr class="atama-satiri">
+              <td colspan="8">
+                <form class="form" #af="ngForm" (ngSubmit)="atamaKaydet(s)">
+                  <label>
+                    Muavin
+                    <select name="atamaMuavinId" [(ngModel)]="atamaMuavinId" required>
+                      @for (p of muavinler(); track p.kullaniciId) {
+                        <option [ngValue]="p.kullaniciId">{{ p.adSoyad }} ({{ p.sicilNo }})</option>
+                      }
+                    </select>
+                  </label>
+                  <label>
+                    1. şoför
+                    <select name="atamaSofor1Id" [(ngModel)]="atamaSofor1Id" required>
+                      <option [ngValue]="null" disabled>Şoför seçin</option>
+                      @for (p of soforler(); track p.kullaniciId) {
+                        <option [ngValue]="p.kullaniciId">{{ p.adSoyad }} ({{ p.sicilNo }})</option>
+                      }
+                    </select>
+                  </label>
+                  <label>
+                    <span>2. şoför <span class="istege-bagli">(isteğe bağlı)</span></span>
+                    <select name="atamaSofor2Id" [(ngModel)]="atamaSofor2Id">
+                      <option [ngValue]="null">—</option>
+                      @for (p of soforler(); track p.kullaniciId) {
+                        <option [ngValue]="p.kullaniciId">{{ p.adSoyad }} ({{ p.sicilNo }})</option>
+                      }
+                    </select>
+                  </label>
+                  <div class="butonlar">
+                    <button
+                      type="submit"
+                      class="btn btn-ana"
+                      [disabled]="af.invalid || ayniSofor(atamaSofor1Id, atamaSofor2Id) || gonderiliyor()"
+                    >
+                      Kaydet
+                    </button>
+                    <button type="button" class="btn btn-ikincil" (click)="atamaSeferId.set(null)">Vazgeç</button>
+                  </div>
+                </form>
+                @if (ayniSofor(atamaSofor1Id, atamaSofor2Id)) {
+                  <p class="ipucu uyari">1. ve 2. şoför aynı kişi olamaz</p>
+                }
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
+</div>

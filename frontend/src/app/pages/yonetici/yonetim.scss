@@ -73,6 +73,8 @@ h2 { margin: 0 0 4px; font-size: 22px; color: #1a252f; }
     &.ng-invalid.ng-touched { border-color: #e74c3c; }
   }
 
+  label.dar { flex: 0 1 140px; min-width: 120px; }
+
   .istege-bagli { font-weight: 400; color: #999; }
   .butonlar { display: flex; gap: 8px; }
 }

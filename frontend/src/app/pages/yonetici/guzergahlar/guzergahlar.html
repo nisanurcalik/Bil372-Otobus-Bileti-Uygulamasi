@@ -1,0 +1,97 @@
+<h2>Güzergahlar</h2>
+<p class="aciklama">
+  Güzergah bir kalkış ve bir varış terminali arasındaki hattır. Seferi olan güzergah silinemez, terminalleri de değiştirilemez.
+</p>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+@if (basari()) {
+  <div class="basari">{{ basari() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+
+<div class="kart">
+  <h3>{{ duzenlenen() === null ? 'Yeni güzergah' : 'Güzergahı düzenle' }}</h3>
+  <form class="form" #f="ngForm" (ngSubmit)="kaydet(f)">
+    <label>
+      Kalkış terminali
+      <select name="kalkisTerminalId" [(ngModel)]="kalkisTerminalId" required [disabled]="terminalKilitli()">
+        <option [ngValue]="null" disabled>Terminal seçin</option>
+        @for (t of terminaller(); track t.terminalId) {
+          <option [ngValue]="t.terminalId">{{ t.sehirAdi }} – {{ t.terminalAdi }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Varış terminali
+      <select name="varisTerminalId" [(ngModel)]="varisTerminalId" required [disabled]="terminalKilitli()">
+        <option [ngValue]="null" disabled>Terminal seçin</option>
+        @for (t of terminaller(); track t.terminalId) {
+          <option [ngValue]="t.terminalId">{{ t.sehirAdi }} – {{ t.terminalAdi }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Güzergah adı <span class="istege-bagli">(isteğe bağlı)</span></span>
+      <input name="guzergahAdi" [(ngModel)]="guzergahAdi" maxlength="100" [placeholder]="varsayilanAd()" />
+    </label>
+    <label class="dar">
+      Tahmini süre (dk)
+      <input type="number" name="tahminiSure" [(ngModel)]="tahminiSure" required min="10" max="2880" />
+    </label>
+    <label class="dar">
+      Mesafe (km)
+      <input type="number" name="mesafeKm" [(ngModel)]="mesafeKm" required min="1" max="5000" />
+    </label>
+    <div class="butonlar">
+      <button type="submit" class="btn btn-ana" [disabled]="f.invalid || ayniTerminal() || gonderiliyor()">
+        {{ duzenlenen() === null ? 'Ekle' : 'Kaydet' }}
+      </button>
+      @if (duzenlenen() !== null) {
+        <button type="button" class="btn btn-ikincil" (click)="vazgec(f)">Vazgeç</button>
+      }
+    </div>
+  </form>
+  @if (ayniTerminal()) {
+    <p class="ipucu uyari">Kalkış ve varış terminali aynı olamaz</p>
+  } @else if (terminalKilitli()) {
+    <p class="ipucu">Bu güzergahın {{ duzenlenen()!.seferSayisi }} seferi var; yalnızca ad, süre ve mesafe değiştirilebilir.</p>
+  } @else if (tahminiSure) {
+    <p class="ipucu">Tahmini süre: {{ sureYazisi(tahminiSure) }}</p>
+  }
+</div>
+
+<div class="kart tablo-kutu">
+  @if (yukleniyor()) {
+    <div class="bos">Yükleniyor...</div>
+  } @else if (guzergahlar().length === 0) {
+    <div class="bos">Henüz güzergah yok.</div>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Güzergah</th><th>Kalkış</th><th>Varış</th><th>Süre</th><th>Mesafe</th><th>Sefer</th>
+          <th class="islem"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (g of guzergahlar(); track g.guzergahId) {
+          <tr [class.duzenleniyor]="duzenlenen()?.guzergahId === g.guzergahId">
+            <td><strong>{{ g.guzergahAdi }}</strong></td>
+            <td>{{ g.kalkisSehirAdi }} <span class="soluk">· {{ g.kalkisTerminalAdi }}</span></td>
+            <td>{{ g.varisSehirAdi }} <span class="soluk">· {{ g.varisTerminalAdi }}</span></td>
+            <td>{{ sureYazisi(g.tahminiSure) }}</td>
+            <td>{{ g.mesafeKm }} km</td>
+            <td [class.soluk]="g.seferSayisi === 0">{{ g.seferSayisi }}</td>
+            <td class="islem">
+              <span class="islem-butonlari">
+                <button class="btn-satir" (click)="duzenle(g)">Düzenle</button>
+                <button class="btn-satir sil" (click)="sil(g)">Sil</button>
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

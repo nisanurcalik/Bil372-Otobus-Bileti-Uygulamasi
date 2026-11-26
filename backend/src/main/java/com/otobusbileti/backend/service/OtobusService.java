@@ -12,6 +12,8 @@ Koltuk tipi kuralı (seed data ile aynı):
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -36,6 +38,8 @@ public class OtobusService {
             """;
     private static final String GRUPLA = " GROUP BY o.otobus_id, o.plaka, o.model, o.koltuk_duzeni";
 
+    private static final Pattern PLAKA = Pattern.compile("^(\\d{2})([A-Z]{1,3})(\\d{2,4})$");
+
     private final JdbcTemplate jdbcTemplate;
 
     public OtobusService(JdbcTemplate jdbcTemplate) {
@@ -54,7 +58,7 @@ public class OtobusService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "2+1 düzende koltuk sayısı 3'ün katı olmalı (her sırada 3 koltuk)");
         }
-        String plaka = istek.plaka().trim().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
+        String plaka = plakaDuzenle(istek.plaka());
 
         Integer otobusId;
         try {
@@ -110,6 +114,24 @@ public class OtobusService {
                                 "Seferi olan otobüs silinemez.");
                     }, otobusId);
         }
+    }
+
+    /*Plakayı tek biçime getirir: "06tst001", "06 TST001", "06  tst 001" → "06 TST 001".
+    Türk plakası: il kodu (01–81) + 1–3 harf + 2–4 rakam. Boşluklar rakam↔harf geçişlerine konur,
+    bu yüzden yeri her zaman bellidir. Aynı plakanın farklı yazımları UNIQUE kısıtını aşamaz.
+    Frontend'deki önizleme (otobusler.ts → plakaDuzenle) aynı kuralı uygular.*/
+    static String plakaDuzenle(String girilen) {
+        String bitisik = girilen.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+        Matcher m = PLAKA.matcher(bitisik);
+        if (!m.matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Geçersiz plaka. Örnek: 06 ABC 123 (il kodu + 1-3 harf + 2-4 rakam)");
+        }
+        int ilKodu = Integer.parseInt(m.group(1));
+        if (ilKodu < 1 || ilKodu > 81) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Plakadaki il kodu 01 ile 81 arasında olmalı");
+        }
+        return m.group(1) + " " + m.group(2) + " " + m.group(3);
     }
 
     static String koltukTipi(String duzen, int koltukNo) {
