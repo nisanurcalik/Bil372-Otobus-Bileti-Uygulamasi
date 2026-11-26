@@ -1,0 +1,19 @@
+package com.otobusbileti.backend.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+// Giriş yapmış kullanıcının kendi profilini güncellemesi. E-posta değiştirilemez.
+public record ProfilIstegi(
+        @NotBlank(message = "Ad boş olamaz")
+        @Size(max = 50, message = "Ad en fazla 50 karakter olabilir")
+        String ad,
+
+        @NotBlank(message = "Soyad boş olamaz")
+        @Size(max = 50, message = "Soyad en fazla 50 karakter olabilir")
+        String soyad,
+
+        @Pattern(regexp = "^$|^\\+?[0-9]{10,14}$", message = "Telefon 10-14 haneli olmalı")
+        String telefon
+) {}

@@ -68,6 +68,20 @@ export class AuthService {
     );
   }
 
+  // Kimlik token'dan alınır; dönen güncel bilgi oturuma yazılır (üst bardaki ad da güncellenir)
+  profilGuncelle(bilgi: { ad: string; soyad: string; telefon: string }): Observable<Kullanici> {
+    return this.http.put<Kullanici>(`${API_URL}/auth/profil`, bilgi).pipe(
+      tap((kullanici) => {
+        localStorage.setItem(KULLANICI_ANAHTARI, JSON.stringify(kullanici));
+        this.aktifKullanici.set(kullanici);
+      }),
+    );
+  }
+
+  sifreDegistir(mevcutSifre: string, yeniSifre: string): Observable<void> {
+    return this.http.put<void>(`${API_URL}/auth/sifre`, { mevcutSifre, yeniSifre });
+  }
+
   cikis(): void {
     localStorage.removeItem(TOKEN_ANAHTARI);
     localStorage.removeItem(KULLANICI_ANAHTARI);

@@ -8,10 +8,12 @@ import { Giris } from './pages/giris/giris';
 import { Kayit } from './pages/kayit/kayit';
 import { BiletDetay } from './pages/musteri/bilet-detay/bilet-detay';
 import { Biletlerim } from './pages/musteri/biletlerim/biletlerim';
+import { Profil } from './pages/profil/profil';
 import { SeferArama } from './pages/sefer-arama/sefer-arama';
 import { Yakinda } from './pages/yakinda/yakinda';
 import { Guzergahlar } from './pages/yonetici/guzergahlar/guzergahlar';
 import { Otobusler } from './pages/yonetici/otobusler/otobusler';
+import { PersonelYonetimi } from './pages/yonetici/personel/personel';
 import { Seferler } from './pages/yonetici/seferler/seferler';
 import { Tanimlar } from './pages/yonetici/tanimlar/tanimlar';
 
@@ -41,7 +43,7 @@ export const routes: Routes = [
       { path: 'sefer-ara', component: SeferArama },
       { path: 'biletlerim', component: Biletlerim },
       { path: 'biletlerim/:id', component: BiletDetay },
-      { path: 'profil', component: Yakinda, data: { baslik: 'Profil' } },
+      { path: 'profil', component: Profil },
     ],
   },
 
@@ -55,6 +57,7 @@ export const routes: Routes = [
         { etiket: 'Bilet Satışı', yol: 'satis' },
         { etiket: 'Bilet İptali', yol: 'iptal' },
         { etiket: 'Günlük Satışlar', yol: 'gunluk-satislar' },
+        { etiket: 'Profil', yol: 'profil' },
       ],
     },
     children: [
@@ -62,6 +65,7 @@ export const routes: Routes = [
       { path: 'satis', component: Yakinda, data: { baslik: 'Bilet Satışı' } },
       { path: 'iptal', component: Yakinda, data: { baslik: 'Bilet İptali' } },
       { path: 'gunluk-satislar', component: Yakinda, data: { baslik: 'Günlük Satışlar' } },
+      { path: 'profil', component: Profil },
     ],
   },
 
@@ -78,6 +82,7 @@ export const routes: Routes = [
         { etiket: 'Seferler', yol: 'seferler' },
         { etiket: 'Personel', yol: 'personel' },
         { etiket: 'Raporlar', yol: 'raporlar' },
+        { etiket: 'Profil', yol: 'profil' },
       ],
     },
     children: [
@@ -86,8 +91,9 @@ export const routes: Routes = [
       { path: 'otobusler', component: Otobusler },
       { path: 'guzergahlar', component: Guzergahlar },
       { path: 'seferler', component: Seferler },
-      { path: 'personel', component: Yakinda, data: { baslik: 'Personel' } },
+      { path: 'personel', component: PersonelYonetimi },
       { path: 'raporlar', component: Yakinda, data: { baslik: 'Raporlar' } },
+      { path: 'profil', component: Profil },
     ],
   },
 

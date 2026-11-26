@@ -1,6 +1,6 @@
 package com.otobusbileti.backend.service;
 
-/*Giriş, müşteri kaydı ve oturumdaki kullanıcının bilgileri.
+/*Giriş, müşteri kaydı, oturumdaki kullanıcının bilgileri ve profil/şifre güncelleme.
 Rol, specialization hierarchy'den çıkarılır:
   kullanici_tipi = MUSTERI                      → MUSTERI
   personel_tipi  = GISE_GOREVLISI | YONETICI    → aynı adla
@@ -21,6 +21,8 @@ import com.otobusbileti.backend.dto.GirisIstegi;
 import com.otobusbileti.backend.dto.GirisYaniti;
 import com.otobusbileti.backend.dto.KayitIstegi;
 import com.otobusbileti.backend.dto.KullaniciBilgisi;
+import com.otobusbileti.backend.dto.ProfilIstegi;
+import com.otobusbileti.backend.dto.SifreDegistirmeIstegi;
 
 @Service
 public class AuthService {
@@ -93,6 +95,38 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı");
         }
         return sonuc.get(0).bilgi();
+    }
+
+    // ---------------------------------------------------------------- Profil
+    // Kimlik her zaman token'dan gelir (controller jwt.getSubject() verir); gövdede kullanıcı id'si yoktur.
+
+    // Ad, soyad, telefon güncellenir; e-posta ve kullanıcı tipi değiştirilemez
+    public KullaniciBilgisi profilGuncelle(Integer kullaniciId, ProfilIstegi istek) {
+        String telefon = (istek.telefon() == null || istek.telefon().isBlank()) ? null : istek.telefon().trim();
+        int sayi = jdbcTemplate.update("UPDATE kullanici SET ad = ?, soyad = ?, telefon = ? WHERE kullanici_id = ?",
+                istek.ad().trim(), istek.soyad().trim(), telefon, kullaniciId);
+        if (sayi == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı");
+        }
+        return bilgi(kullaniciId);
+    }
+
+    // Satır kilitlenir: aynı anda iki şifre değişikliği gelirse ikincisi güncel hash ile kontrol edilir
+    @Transactional
+    public void sifreDegistir(Integer kullaniciId, SifreDegistirmeIstegi istek) {
+        List<String> hashler = jdbcTemplate.queryForList(
+                "SELECT sifre_hash FROM kullanici WHERE kullanici_id = ? FOR UPDATE", String.class, kullaniciId);
+        if (hashler.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı");
+        }
+        if (!passwordEncoder.matches(istek.mevcutSifre(), hashler.get(0))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mevcut şifre hatalı");
+        }
+        if (istek.mevcutSifre().equals(istek.yeniSifre())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Yeni şifre mevcut şifreyle aynı olamaz");
+        }
+        jdbcTemplate.update("UPDATE kullanici SET sifre_hash = ? WHERE kullanici_id = ?",
+                passwordEncoder.encode(istek.yeniSifre()), kullaniciId);
     }
 
     private KullaniciKaydi epostaIleBul(String eposta) {

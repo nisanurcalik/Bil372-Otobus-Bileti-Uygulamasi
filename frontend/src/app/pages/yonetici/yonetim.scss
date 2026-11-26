@@ -1,4 +1,4 @@
-// Yönetici ekranlarının ortak stili (tanımlar, otobüsler; ileride güzergah/sefer/personel)
+// Yönetici ekranlarının ortak stili (tanımlar, otobüsler, güzergah, sefer, personel); ortak Profil sayfası da kullanır
 :host { display: block; }
 
 h2 { margin: 0 0 4px; font-size: 22px; color: #1a252f; }
@@ -13,6 +13,7 @@ h2 { margin: 0 0 4px; font-size: 22px; color: #1a252f; }
   margin-bottom: 20px;
 
   h3 { margin: 0 0 14px; font-size: 16px; color: #2c3e50; }
+  h3 .soluk { color: #a0aec0; font-weight: 400; }
 }
 
 // Sekmeler

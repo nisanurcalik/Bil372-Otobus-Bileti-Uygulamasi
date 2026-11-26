@@ -115,9 +115,54 @@ export interface SeferIptalSonucu {
   iadeEdilenSiparis: number;
 }
 
+export type PersonelTipi = 'SOFOR' | 'MUAVIN' | 'GISE_GOREVLISI' | 'YONETICI';
+
+export const PERSONEL_TIPI_ADI: Record<PersonelTipi, string> = {
+  SOFOR: 'Şoför',
+  MUAVIN: 'Muavin',
+  GISE_GOREVLISI: 'Gişe görevlisi',
+  YONETICI: 'Yönetici',
+};
+
+// Personel yönetimi ekranındaki kayıt; tipe özel alanlar ilgili tip dışında null
+export interface PersonelKaydi {
+  kullaniciId: number;
+  ad: string;
+  soyad: string;
+  eposta: string;
+  telefon: string | null;
+  sicilNo: string;
+  iseGirisTarihi: string; // "2026-11-26"
+  personelTipi: PersonelTipi;
+  ehliyetSinifi: string | null;
+  srcBelgeNo: string | null;
+  subeId: number | null;
+  subeAdi: string | null;
+  yetkiSeviyesi: number | null;
+}
+
+// Güncellemede e-posta, tip ve şifre gönderilmez (değiştirilemez)
+export interface PersonelGuncelleme {
+  ad: string;
+  soyad: string;
+  telefon: string;
+  iseGirisTarihi: string;
+  ehliyetSinifi: string | null;
+  srcBelgeNo: string | null;
+  subeId: number | null;
+  yetkiSeviyesi: number | null;
+}
+
+export interface YeniPersonel extends PersonelGuncelleme {
+  eposta: string;
+  personelTipi: PersonelTipi;
+  sifre: string | null;
+}
+
 const YONETICI_URL = `${API_URL}/yonetici`;
 
-/*Yönetici modülünün backend çağrıları (TanimController, OtobusController, GuzergahController, SeferYonetimController).
+/*Yönetici modülünün backend çağrıları (TanimController, OtobusController, GuzergahController,
+SeferYonetimController, PersonelController).
 Token auth.interceptor tarafından eklenir.*/
 @Injectable({ providedIn: 'root' })
 export class YoneticiService {
@@ -214,5 +259,22 @@ export class YoneticiService {
   }
   muavinler(): Observable<Personel[]> {
     return this.http.get<Personel[]>(`${YONETICI_URL}/muavinler`);
+  }
+
+  // ---- Personel kaydı
+  personeller(): Observable<PersonelKaydi[]> {
+    return this.http.get<PersonelKaydi[]>(`${YONETICI_URL}/personel`);
+  }
+  personelEkle(bilgi: YeniPersonel): Observable<PersonelKaydi> {
+    return this.http.post<PersonelKaydi>(`${YONETICI_URL}/personel`, bilgi);
+  }
+  personelGuncelle(id: number, bilgi: PersonelGuncelleme): Observable<PersonelKaydi> {
+    return this.http.put<PersonelKaydi>(`${YONETICI_URL}/personel/${id}`, bilgi);
+  }
+  personelSifreSifirla(id: number, yeniSifre: string): Observable<void> {
+    return this.http.put<void>(`${YONETICI_URL}/personel/${id}/sifre`, { yeniSifre });
+  }
+  personelSil(id: number): Observable<void> {
+    return this.http.delete<void>(`${YONETICI_URL}/personel/${id}`);
   }
 }
