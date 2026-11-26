@@ -1,0 +1,67 @@
+<h2>Profil</h2>
+<p class="aciklama">Hesap bilgilerinizi ve şifrenizi buradan güncelleyebilirsiniz. E-posta adresi değiştirilemez.</p>
+
+<div class="kart">
+  <h3>Bilgilerim</h3>
+  @if (bilgiHata()) {
+    <div class="hata">{{ bilgiHata() }} <button type="button" (click)="bilgiHata.set(null)" aria-label="Kapat">×</button></div>
+  }
+  @if (bilgiBasari()) {
+    <div class="basari">{{ bilgiBasari() }} <button type="button" (click)="bilgiBasari.set(null)" aria-label="Kapat">×</button></div>
+  }
+  <form class="form" #bf="ngForm" (ngSubmit)="bilgileriKaydet()">
+    <label>
+      Ad
+      <input name="ad" [(ngModel)]="ad" required maxlength="50" autocomplete="given-name" />
+    </label>
+    <label>
+      Soyad
+      <input name="soyad" [(ngModel)]="soyad" required maxlength="50" autocomplete="family-name" />
+    </label>
+    <label>
+      <span>Telefon <span class="istege-bagli">(isteğe bağlı)</span></span>
+      <input type="tel" name="telefon" [(ngModel)]="telefon" pattern="^\+?[0-9]{10,14}$" placeholder="05xxxxxxxxx"
+             autocomplete="tel" />
+    </label>
+    <label>
+      E-posta
+      <input name="eposta" [value]="auth.kullanici()?.eposta ?? ''" disabled />
+    </label>
+    <div class="butonlar">
+      <button type="submit" class="btn btn-ana" [disabled]="bf.invalid || bilgiGonderiliyor()">Kaydet</button>
+    </div>
+  </form>
+</div>
+
+<div class="kart">
+  <h3>Şifre değiştir</h3>
+  @if (sifreHata()) {
+    <div class="hata">{{ sifreHata() }} <button type="button" (click)="sifreHata.set(null)" aria-label="Kapat">×</button></div>
+  }
+  @if (sifreBasari()) {
+    <div class="basari">{{ sifreBasari() }} <button type="button" (click)="sifreBasari.set(null)" aria-label="Kapat">×</button></div>
+  }
+  <form class="form" #sf="ngForm" (ngSubmit)="sifreDegistir(sf)">
+    <label>
+      Mevcut şifre
+      <input type="password" name="mevcutSifre" [(ngModel)]="mevcutSifre" required autocomplete="current-password" />
+    </label>
+    <label>
+      <span>Yeni şifre <span class="istege-bagli">(en az 8 karakter)</span></span>
+      <input type="password" name="yeniSifre" [(ngModel)]="yeniSifre" required minlength="8" maxlength="72"
+             autocomplete="new-password" />
+    </label>
+    <label>
+      Yeni şifre (tekrar)
+      <input type="password" name="yeniSifreTekrar" [(ngModel)]="yeniSifreTekrar" required autocomplete="new-password" />
+    </label>
+    <div class="butonlar">
+      <button type="submit" class="btn btn-ana" [disabled]="sf.invalid || !sifreleriEslesiyor() || sifreGonderiliyor()">
+        Şifreyi değiştir
+      </button>
+    </div>
+  </form>
+  @if (!sifreleriEslesiyor()) {
+    <p class="ipucu uyari">Yeni şifreler eşleşmiyor</p>
+  }
+</div>

@@ -1,0 +1,196 @@
+<h2>Personel</h2>
+<p class="aciklama">
+  Şoför, muavin, gişe görevlisi ve yönetici kayıtları. Sicil no otomatik verilir. Sisteme yalnızca gişe görevlileri
+  ve yöneticiler giriş yapabilir. Seferi olan personel silinemez.
+</p>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+@if (basari()) {
+  <div class="basari">{{ basari() }} <button type="button" (click)="mesajlariKapat()" aria-label="Kapat">×</button></div>
+}
+
+<div class="kart">
+  <h3>
+    @if (duzenlenen(); as p) {
+      Personeli düzenle <span class="soluk">· {{ p.sicilNo }}</span>
+    } @else {
+      Yeni personel
+    }
+  </h3>
+  <form class="form" #f="ngForm" (ngSubmit)="kaydet(f)">
+    <label>
+      Personel tipi
+      <select name="personelTipi" [(ngModel)]="personelTipi" required [disabled]="duzenlenen() !== null">
+        <option [ngValue]="null" disabled>Tip seçin</option>
+        @for (t of tipler; track t) {
+          <option [ngValue]="t">{{ tipAdi[t] }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Ad
+      <input name="ad" [(ngModel)]="ad" required maxlength="50" />
+    </label>
+    <label>
+      Soyad
+      <input name="soyad" [(ngModel)]="soyad" required maxlength="50" />
+    </label>
+    <label>
+      E-posta
+      <input type="email" name="eposta" [(ngModel)]="eposta" required email maxlength="100"
+             [disabled]="duzenlenen() !== null" />
+    </label>
+    <label>
+      <span>Telefon <span class="istege-bagli">(isteğe bağlı)</span></span>
+      <input name="telefon" [(ngModel)]="telefon" pattern="^\+?[0-9]{10,14}$" placeholder="05XXXXXXXXX" />
+    </label>
+    <label class="dar">
+      İşe giriş tarihi
+      <input type="date" name="iseGirisTarihi" [(ngModel)]="iseGirisTarihi" required [max]="bugun" />
+    </label>
+
+    <!-- Tipe özel alanlar -->
+    @switch (personelTipi) {
+      @case ('SOFOR') {
+        <label class="dar">
+          Ehliyet sınıfı
+          <select name="ehliyetSinifi" [(ngModel)]="ehliyetSinifi" required>
+            <option [ngValue]="null" disabled>Seçin</option>
+            @for (e of ehliyetSiniflari; track e) {
+              <option [ngValue]="e">{{ e }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          SRC belge no
+          <input name="srcBelgeNo" [(ngModel)]="srcBelgeNo" required maxlength="20" />
+        </label>
+      }
+      @case ('GISE_GOREVLISI') {
+        <label>
+          Şube
+          <select name="subeId" [(ngModel)]="subeId" required>
+            <option [ngValue]="null" disabled>Şube seçin</option>
+            @for (s of subeler(); track s.subeId) {
+              <option [ngValue]="s.subeId">{{ s.sehirAdi }} – {{ s.subeAdi }}</option>
+            }
+          </select>
+        </label>
+      }
+      @case ('YONETICI') {
+        <label class="dar">
+          Yetki seviyesi
+          <select name="yetkiSeviyesi" [(ngModel)]="yetkiSeviyesi" required>
+            @for (y of [1, 2, 3]; track y) {
+              <option [ngValue]="y">{{ y }}</option>
+            }
+          </select>
+        </label>
+      }
+    }
+    @if (sifreGerekli()) {
+      <label>
+        Başlangıç şifresi
+        <input type="password" name="sifre" [(ngModel)]="sifre" required minlength="8" maxlength="72"
+               autocomplete="new-password" />
+      </label>
+    }
+
+    <div class="butonlar">
+      <button type="submit" class="btn btn-ana" [disabled]="f.invalid || gonderiliyor()">
+        {{ duzenlenen() === null ? 'Ekle' : 'Kaydet' }}
+      </button>
+      @if (duzenlenen() !== null) {
+        <button type="button" class="btn btn-ikincil" (click)="vazgec(f)">Vazgeç</button>
+      }
+    </div>
+  </form>
+  @if (sifreGerekli()) {
+    <p class="ipucu">Şifre en az 8 karakter olmalı. Personel giriş yaptıktan sonra Profil sayfasından değiştirebilir.</p>
+  } @else if (duzenlenen() !== null) {
+    <p class="ipucu">E-posta ve personel tipi değiştirilemez. Yanlış tiple kaydedilen personel silinip yeniden eklenmeli.</p>
+  }
+</div>
+
+@if (sifirlanan(); as p) {
+  <div class="kart">
+    <h3>Şifre sıfırla <span class="soluk">· {{ p.ad }} {{ p.soyad }} ({{ p.sicilNo }})</span></h3>
+    <form class="form" #sf="ngForm" (ngSubmit)="sifreSifirla()">
+      <label>
+        <span>Yeni şifre <span class="istege-bagli">(en az 8 karakter)</span></span>
+        <input type="password" name="yeniSifre" [(ngModel)]="yeniSifre" required minlength="8" maxlength="72"
+               autocomplete="new-password" />
+      </label>
+      <label>
+        Yeni şifre (tekrar)
+        <input type="password" name="yeniSifreTekrar" [(ngModel)]="yeniSifreTekrar" required autocomplete="new-password" />
+      </label>
+      <div class="butonlar">
+        <button type="submit" class="btn btn-ana" [disabled]="sf.invalid || !sifrelerEslesiyor() || gonderiliyor()">
+          Şifreyi kaydet
+        </button>
+        <button type="button" class="btn btn-ikincil" (click)="sifirlamayiKapat()">Vazgeç</button>
+      </div>
+    </form>
+    @if (!sifrelerEslesiyor()) {
+      <p class="ipucu uyari">Şifreler eşleşmiyor</p>
+    } @else {
+      <p class="ipucu">Mevcut şifre sorulmaz. Yeni şifreyi personele iletin; giriş yaptıktan sonra Profil sayfasından değiştirebilir.</p>
+    }
+  </div>
+}
+
+<div class="sekmeler">
+  <button type="button" [class.aktif]="filtre() === null" (click)="filtre.set(null)">
+    Tümü <span class="sayi">({{ sayi(null) }})</span>
+  </button>
+  @for (t of tipler; track t) {
+    <button type="button" [class.aktif]="filtre() === t" (click)="filtre.set(t)">
+      {{ tipAdi[t] }} <span class="sayi">({{ sayi(t) }})</span>
+    </button>
+  }
+</div>
+
+<div class="kart tablo-kutu">
+  @if (yukleniyor()) {
+    <div class="bos">Yükleniyor...</div>
+  } @else if (gosterilen().length === 0) {
+    <div class="bos">Bu tipte personel yok.</div>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Sicil</th><th>Ad soyad</th><th>Tip</th><th>E-posta</th><th>Telefon</th><th>Ayrıntı</th><th>İşe giriş</th>
+          <th class="islem"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of gosterilen(); track p.kullaniciId) {
+          <tr [class.duzenleniyor]="duzenlenen()?.kullaniciId === p.kullaniciId">
+            <td class="soluk">{{ p.sicilNo }}</td>
+            <td><strong>{{ p.ad }} {{ p.soyad }}</strong></td>
+            <td>{{ tipAdi[p.personelTipi] }}</td>
+            <td>{{ p.eposta }}</td>
+            <td [class.soluk]="!p.telefon">{{ p.telefon ?? '—' }}</td>
+            <td>{{ ayrinti(p) }}</td>
+            <td>{{ tarihYazisi(p.iseGirisTarihi) }}</td>
+            <td class="islem">
+              <span class="islem-butonlari">
+                <button class="btn-satir" (click)="duzenle(p)">Düzenle</button>
+                @if (sifreSifirlanabilir(p)) {
+                  <button class="btn-satir" [class.secili]="sifirlanan()?.kullaniciId === p.kullaniciId"
+                          (click)="sifirlamayiAc(p)">Şifre sıfırla</button>
+                }
+                @if (p.kullaniciId !== benimId()) {
+                  <button class="btn-satir sil" (click)="sil(p)">Sil</button>
+                }
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
