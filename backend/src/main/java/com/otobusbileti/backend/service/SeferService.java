@@ -8,10 +8,13 @@ Veritabanından satır satır gelen ham sonuçları alır ve SeferAramaResponse 
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.otobusbileti.backend.dto.SeferAramaResponse;
+import com.otobusbileti.backend.dto.SeferKoltukResponse;
 import com.otobusbileti.backend.dto.SehirResponse;
 
 @Service
@@ -70,6 +73,40 @@ public class SeferService {
                 rs.getInt("sehir_id"),
                 rs.getString("sehir_adi")
         ));
+    }
+
+    // Seçilen seferin otobüsündeki tüm koltukları, boş/dolu durumunu ve doluysa yolcu cinsiyetini getirir
+    public List<SeferKoltukResponse> seferKoltuklariniGetir(Long seferId) {
+        Integer seferVar = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM sefer WHERE sefer_id = ?", Integer.class, seferId);
+        if (seferVar == null || seferVar == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sefer bulunamadı");
+        }
+
+        String sql = """
+            SELECT 
+                k.koltuk_no,
+                k.koltuk_tipi,
+                o.koltuk_duzeni,
+                (b.bilet_id IS NOT NULL) AS dolu,
+                b.cinsiyet
+            FROM sefer s
+            JOIN otobus o ON s.otobus_id = o.otobus_id
+            JOIN koltuk k ON o.otobus_id = k.otobus_id
+            LEFT JOIN bilet b ON s.sefer_id = b.sefer_id 
+                             AND k.koltuk_no = b.koltuk_no 
+                             AND b.bilet_durumu <> 'IPTAL'
+            WHERE s.sefer_id = ?
+            ORDER BY k.koltuk_no ASC
+        """;
+
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new SeferKoltukResponse(
+                rs.getInt("koltuk_no"),
+                rs.getString("koltuk_tipi"),
+                rs.getString("koltuk_duzeni"),
+                rs.getBoolean("dolu"),
+                rs.getString("cinsiyet")
+        ), seferId);
     }
 
 }

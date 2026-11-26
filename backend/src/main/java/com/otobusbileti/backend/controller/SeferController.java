@@ -6,13 +6,15 @@ import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.otobusbileti.backend.dto.SeferAramaResponse;
-import com.otobusbileti.backend.service.SeferService;
+import com.otobusbileti.backend.dto.SeferKoltukResponse;
 import com.otobusbileti.backend.dto.SehirResponse;
+import com.otobusbileti.backend.service.SeferService;
 
 @RestController
 @RequestMapping("/api/seferler")
@@ -36,5 +38,11 @@ public class SeferController {
     @GetMapping("/sehirler")
     public List<SehirResponse> sehirleriGetir() {
         return seferService.sehirleriGetir();
+    }
+
+    // Seçilen seferin koltuk şemasını ve boş/dolu durumlarını döner
+    @GetMapping("/{seferId}/koltuklar")
+    public List<SeferKoltukResponse> seferKoltuklariniGetir(@PathVariable Long seferId) {
+        return seferService.seferKoltuklariniGetir(seferId);
     }
 }
