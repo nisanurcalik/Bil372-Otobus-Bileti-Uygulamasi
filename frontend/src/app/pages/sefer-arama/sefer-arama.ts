@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
@@ -35,6 +35,25 @@ export interface YolcuBilgisi {
   cinsiyet: 'E' | 'K' | '';
 }
 
+export interface KesilenBiletOzeti {
+  biletId: number;
+  koltukNo: number;
+  yolcuAdSoyad: string;
+  yolcuTc: string;
+  cinsiyet: string;
+  biletFiyati: number;
+}
+
+export interface SatinAlmaResponse {
+  siparisId: number;
+  odemeId: number;
+  seferId: number;
+  toplamTutar: number;
+  odemeDurumu: string;
+  islemZamani: string;
+  biletler: KesilenBiletOzeti[];
+}
+
 @Component({
   selector: 'app-sefer-arama',
   standalone: true,
@@ -61,6 +80,16 @@ export class SeferArama {
   yolcular = signal<YolcuBilgisi[]>([]);
   formHataMesaji = signal<string | null>(null);
   bilgiMesaji = signal<string | null>(null);
+
+  // 4. Hafta: Ödeme ve Satın Alma Transaction state'leri
+  odemeAdimiAcik = signal<boolean>(false);
+  odemeYontemi = signal<string>('KREDI_KARTI');
+  kartSahibi = signal<string>('');
+  kartNo = signal<string>('');
+  sonKullanma = signal<string>('');
+  cvv = signal<string>('');
+  satinAlmaYukleniyor = signal<boolean>(false);
+  kesilenSiparis = signal<SatinAlmaResponse | null>(null);
 
   // Seçili seferin otobüs düzeni ('2+1' veya '2+2')
   aktifKoltukDuzeni = computed(() => {
@@ -115,6 +144,8 @@ export class SeferArama {
     this.seciliSeferId.set(null);
     this.koltuklar.set([]);
     this.yolcular.set([]);
+    this.odemeAdimiAcik.set(false);
+    this.kesilenSiparis.set(null);
 
     const url = `http://localhost:8080/api/seferler/ara?kalkisSehirId=${kalkis}&varisSehirId=${varis}&tarih=${tarihDegeri}`;
 
@@ -143,15 +174,22 @@ export class SeferArama {
       this.yolcular.set([]);
       this.formHataMesaji.set(null);
       this.bilgiMesaji.set(null);
+      this.odemeAdimiAcik.set(false);
+      this.kesilenSiparis.set(null);
       return;
     }
 
     this.seciliSeferId.set(seferId);
-    this.koltuklarYukleniyor.set(true);
     this.yolcular.set([]);
     this.formHataMesaji.set(null);
     this.bilgiMesaji.set(null);
+    this.odemeAdimiAcik.set(false);
+    this.kesilenSiparis.set(null);
+    this.koltuklariYukle(seferId);
+  }
 
+  koltuklariYukle(seferId: number) {
+    this.koltuklarYukleniyor.set(true);
     this.http.get<SeferKoltuk[]>(`http://localhost:8080/api/seferler/${seferId}/koltuklar`).subscribe({
       next: (data) => {
         this.koltuklar.set(data);
@@ -170,10 +208,11 @@ export class SeferArama {
 
   // Koltuğa tıklanınca seçim listesine ekler/çıkarır ve yolcu formunu günceller
   koltukTikla(koltuk: SeferKoltuk) {
-    if (koltuk.dolu) return;
+    if (koltuk.dolu || this.kesilenSiparis()) return;
 
     this.formHataMesaji.set(null);
     this.bilgiMesaji.set(null);
+    this.odemeAdimiAcik.set(false);
     const mevcut = this.yolcular();
     const varMi = mevcut.some(y => y.koltukNo === koltuk.koltukNo);
 
@@ -205,7 +244,7 @@ export class SeferArama {
     return this.yolcular().length * tabanFiyat;
   }
 
-  // Yolcu formlarını doğrular ve 4. hafta ödeme adımına hazırlar
+  // Yolcu formlarını doğrular ve ödeme ekranını açar
   devamEt(sefer: Sefer) {
     this.formHataMesaji.set(null);
     this.bilgiMesaji.set(null);
@@ -231,9 +270,75 @@ export class SeferArama {
       }
     }
 
-    const toplam = this.toplamTutarHesapla(sefer.tabanFiyat);
-    this.bilgiMesaji.set(
-      `✅ ${liste.length} koltuk (${liste.map(y => y.koltukNo).join(', ')}) ve yolcu bilgileri doğrulandı. Toplam Tutar: ${toplam} TL — Ödeme ekranına aktarılmaya hazır!`
-    );
+    this.odemeAdimiAcik.set(true);
+  }
+
+  // Backend'e tek transaction'lı satın alma isteği atar (Sipariş + Bilet + Ödeme)
+  satinAlmayiTamamla(sefer: Sefer) {
+    this.formHataMesaji.set(null);
+
+    if (this.odemeYontemi() === 'KREDI_KARTI') {
+      if (this.kartSahibi().trim().length < 3) {
+        this.formHataMesaji.set('Kart üzerindeki Ad Soyad bilgisini giriniz.');
+        return;
+      }
+      const temizKartNo = this.kartNo().replace(/\s+/g, '');
+      if (!/^[0-9]{16}$/.test(temizKartNo)) {
+        this.formHataMesaji.set('Kart numarası 16 haneli rakam olmalıdır.');
+        return;
+      }
+      if (!/^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(this.sonKullanma().trim())) {
+        this.formHataMesaji.set('Son kullanma tarihini AA/YY formatında giriniz (Örn: 09/28).');
+        return;
+      }
+      if (!/^[0-9]{3}$/.test(this.cvv().trim())) {
+        this.formHataMesaji.set('CVV kodu 3 haneli rakam olmalıdır.');
+        return;
+      }
+    }
+
+    const payload = {
+      seferId: sefer.seferId,
+      musteriId: null,
+      odemeYontemi: this.odemeYontemi(),
+      yolcular: this.yolcular().map(y => ({
+        koltukNo: y.koltukNo,
+        yolcuAdSoyad: y.yolcuAdSoyad.trim(),
+        yolcuTc: y.yolcuTc.trim(),
+        cinsiyet: y.cinsiyet
+      }))
+    };
+
+    this.satinAlmaYukleniyor.set(true);
+
+    this.http.post<SatinAlmaResponse>('http://localhost:8080/api/seferler/satin-al', payload).subscribe({
+      next: (yanit) => {
+        this.satinAlmaYukleniyor.set(false);
+        this.kesilenSiparis.set(yanit);
+        this.odemeAdimiAcik.set(false);
+        const satilanAdet = yanit.biletler.length;
+        this.yolcular.set([]);
+
+        // Otobüs koltuk şemasını ve kalan boş koltuk sayısını canlı güncelle
+        this.koltuklariYukle(sefer.seferId);
+        this.seferler.update(liste =>
+          liste.map(s =>
+            s.seferId === sefer.seferId
+              ? { ...s, bosKoltukSayisi: Math.max(0, s.bosKoltukSayisi - satilanAdet) }
+              : s
+          )
+        );
+      },
+      error: (err: HttpErrorResponse) => {
+        this.satinAlmaYukleniyor.set(false);
+        const mesaj = err.error?.message || 'Satın alma işlemi sırasında hata oluştu, işlem geri alındı (Rollback).';
+        this.formHataMesaji.set(mesaj);
+
+        // Çift satış engeli (409 Conflict) durumunda koltuk şemasını güncel hale getir
+        if (err.status === 409) {
+          this.koltuklariYukle(sefer.seferId);
+        }
+      }
+    });
   }
 }
