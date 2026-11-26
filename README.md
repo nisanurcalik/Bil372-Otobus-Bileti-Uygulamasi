@@ -1,19 +1,23 @@
 # Bil372-Otobus-Bileti-Uygulamasi
-Bil372 Veritabanı dersi projesi
 
-## Yerel ayarlar (.env)
+Bil372 Veritabanı dersi projesi. Müşterilerin sefer arayıp bilet aldığı, gişe görevlilerinin
+satış yaptığı ve yöneticilerin otobüs, güzergah ve seferleri yönettiği bir otobüs bileti uygulaması.
 
-Proje kökündeki `.env` dosyası git'e gönderilmez; her geliştirici kendisi oluşturur:
+Backend: Spring Boot (Java 17) + PostgreSQL · Frontend: Angular
 
-```
-DB_URL=...
-DB_USERNAME=...
-DB_PASSWORD=...
-JWT_SECRET=...
-```
+## Çalıştırma
 
-`JWT_SECRET`, giriş token'larını imzalayan gizli anahtardır ve en az 32 karakter olmalıdır.
-Rastgele üretmek için: `openssl rand -base64 48`. Eksikse backend açılmaz.
+0. Proje kökünde `.env` dosyası oluşturun (git'te yok): `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
+   `JWT_SECRET` (en az 32 karakter, ör. `openssl rand -base64 48`).
+1. **Backend:** VS Code'da Run and Debug menüsünden **BackendApplication**'ı çalıştırın
+   (`.env` otomatik yüklenir). Backend `http://localhost:8080` adresinde açılır.
+2. **Frontend:**
+   ```bash
+   cd frontend
+   npm install   # sadece ilk seferde
+   npm start
+   ```
+   Tarayıcıda http://localhost:4200 adresine gidin.
 
 ## Test hesapları
 
