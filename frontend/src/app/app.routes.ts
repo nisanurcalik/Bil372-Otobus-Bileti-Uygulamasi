@@ -4,6 +4,8 @@ import { Routes } from '@angular/router';
 import { misafirGuard, rolGuard } from './core/auth.guards';
 import { AuthService } from './core/auth.service';
 import { Panel } from './layout/panel';
+import { GiseBiletIptal } from './pages/gise/bilet-iptal/bilet-iptal';
+import { GunlukSatislar } from './pages/gise/gunluk-satislar/gunluk-satislar';
 import { Giris } from './pages/giris/giris';
 import { Kayit } from './pages/kayit/kayit';
 import { BiletDetay } from './pages/musteri/bilet-detay/bilet-detay';
@@ -63,8 +65,8 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'satis' },
       { path: 'satis', component: Yakinda, data: { baslik: 'Bilet Satışı' } },
-      { path: 'iptal', component: Yakinda, data: { baslik: 'Bilet İptali' } },
-      { path: 'gunluk-satislar', component: Yakinda, data: { baslik: 'Günlük Satışlar' } },
+      { path: 'iptal', component: GiseBiletIptal },
+      { path: 'gunluk-satislar', component: GunlukSatislar },
       { path: 'profil', component: Profil },
     ],
   },

@@ -1,0 +1,186 @@
+package com.otobusbileti.backend.service;
+
+/*Gişe görevlisi: bilet/sipariş numarasıyla sipariş bulma, gişeden iptal ve şubenin günlük satış listesi.
+
+Şube: görevlinin şubesi istekten değil token'dan (kullanici_id → gise_gorevlisi.sube_id) bulunur.
+
+İptal: müşterinin online iptaliyle aynı kurallar (IptalService): sipariş komple iptal edilir, süre kuralı geçerlidir,
+ödeme IADE_EDILDI olur. Gişe, kendi şubesinde satılmamış (online ya da başka şube) siparişleri de iptal edebilir;
+yolcu bileti hangi kanaldan aldıysa alsın en yakın gişeye başvurabilir. Ekranda TC maskelidir, görevli yolcunun
+kimliğini karşıdan kontrol eder.
+
+Günlük satış listesi: şubede o gün (sipariş tarihi, Türkiye saati) satılan biletler; iptal edilenler de listelenir
+ama ciroya katılmaz.*/
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.otobusbileti.backend.dto.GiseDtolari.GunlukSatis;
+import com.otobusbileti.backend.dto.GiseDtolari.SatisSatiri;
+import com.otobusbileti.backend.dto.GiseDtolari.Siparis;
+import com.otobusbileti.backend.dto.GiseDtolari.SiparisBileti;
+import com.otobusbileti.backend.dto.GiseDtolari.Sube;
+import com.otobusbileti.backend.dto.IptalSonucu;
+
+@Service
+public class GiseService {
+
+    private final JdbcTemplate jdbcTemplate;
+    private final IptalService iptalService;
+
+    public GiseService(JdbcTemplate jdbcTemplate, IptalService iptalService) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.iptalService = iptalService;
+    }
+
+    public Sube subesi(Integer gorevliId) {
+        List<Sube> sonuc = jdbcTemplate.query("""
+                SELECT sb.sube_id, sb.sube_adi, t.terminal_adi, sh.sehir_adi
+                FROM gise_gorevlisi gg
+                JOIN sube     sb ON sb.sube_id     = gg.sube_id
+                JOIN terminal t  ON t.terminal_id  = sb.terminal_id
+                JOIN sehir    sh ON sh.sehir_id    = t.sehir_id
+                WHERE gg.kullanici_id = ?
+                """, (rs, i) -> new Sube(rs.getInt("sube_id"), rs.getString("sube_adi"),
+                        rs.getString("terminal_adi"), rs.getString("sehir_adi")), gorevliId);
+        if (sonuc.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Gişe görevlisi kaydınız bulunamadı");
+        }
+        return sonuc.get(0);
+    }
+
+    // ------------------------------------------------------------ Sipariş bulma ve iptal
+
+    public Siparis siparisBul(Integer siparisId) {
+        List<SiparisBileti> biletler = jdbcTemplate.query("""
+                SELECT * FROM v_bilet_detay WHERE siparis_id = ? ORDER BY kalkis_zamani, koltuk_no
+                """, (rs, i) -> new SiparisBileti(
+                        rs.getInt("bilet_id"),
+                        rs.getInt("sefer_id"),
+                        rs.getString("guzergah_adi"),
+                        rs.getString("kalkis_sehri"),
+                        rs.getString("varis_sehri"),
+                        zaman(rs, "kalkis_zamani"),
+                        rs.getString("yon"),
+                        rs.getInt("koltuk_no"),
+                        rs.getString("yolcu_ad_soyad"),
+                        BiletService.tcMaskele(rs.getString("yolcu_tc")),
+                        rs.getBigDecimal("bilet_fiyati"),
+                        rs.getString("bilet_durumu"),
+                        rs.getString("sefer_durumu")),
+                siparisId);
+        if (biletler.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sipariş bulunamadı");
+        }
+
+        int saat = iptalService.iptalSonSaat();
+        return jdbcTemplate.queryForObject("""
+                SELECT v.siparis_id, v.siparis_tarihi, v.siparis_durumu, v.seyahat_tipi, v.satis_kanali,
+                       v.sube_adi, v.musteri_id IS NOT NULL AS uye_musteri,
+                       v.odeme_tutari, v.odeme_yontemi, v.odeme_durumu, v.iptal_tarihi,
+                       v.siparis_ilk_kalkis - make_interval(hours => ?) AS iptal_son_zamani,
+                       (v.siparis_durumu = 'AKTIF'
+                        AND v.siparis_ilk_kalkis - make_interval(hours => ?) > %s) AS iptal_edilebilir
+                FROM v_bilet_detay v
+                WHERE v.siparis_id = ?
+                LIMIT 1
+                """.formatted(IptalService.SIMDI),
+                (rs, i) -> new Siparis(
+                        rs.getInt("siparis_id"),
+                        zaman(rs, "siparis_tarihi"),
+                        rs.getString("siparis_durumu"),
+                        rs.getString("seyahat_tipi"),
+                        rs.getString("satis_kanali"),
+                        rs.getString("sube_adi"),
+                        rs.getBoolean("uye_musteri"),
+                        rs.getBigDecimal("odeme_tutari"),
+                        rs.getString("odeme_yontemi"),
+                        rs.getString("odeme_durumu"),
+                        zaman(rs, "iptal_tarihi"),
+                        zaman(rs, "iptal_son_zamani"),
+                        rs.getBoolean("iptal_edilebilir"),
+                        biletler),
+                saat, saat, siparisId);
+    }
+
+    public Siparis biletleSiparisBul(Integer biletId) {
+        List<Integer> siparis = jdbcTemplate.queryForList(
+                "SELECT siparis_id FROM bilet WHERE bilet_id = ?", Integer.class, biletId);
+        if (siparis.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Bilet bulunamadı");
+        }
+        return siparisBul(siparis.get(0));
+    }
+
+    public IptalSonucu iptalEt(Integer siparisId) {
+        return iptalService.siparisIptal(siparisId, null);
+    }
+
+    // ------------------------------------------------------------ Günlük satışlar
+
+    public GunlukSatis gunlukSatislar(Integer gorevliId, LocalDate tarih) {
+        Sube sube = subesi(gorevliId);
+        LocalDate gun = tarih != null ? tarih : bugun();
+
+        List<SatisSatiri> satislar = jdbcTemplate.query("""
+                SELECT bilet_id, siparis_id, siparis_tarihi, guzergah_adi, kalkis_zamani, koltuk_no,
+                       yolcu_ad_soyad, bilet_fiyati, odeme_yontemi, bilet_durumu
+                FROM v_bilet_detay
+                WHERE sube_id = ? AND siparis_tarihi >= ? AND siparis_tarihi < ?
+                ORDER BY siparis_tarihi DESC, siparis_id DESC, koltuk_no
+                """, (rs, i) -> new SatisSatiri(
+                        rs.getInt("bilet_id"),
+                        rs.getInt("siparis_id"),
+                        zaman(rs, "siparis_tarihi"),
+                        rs.getString("guzergah_adi"),
+                        zaman(rs, "kalkis_zamani"),
+                        rs.getInt("koltuk_no"),
+                        rs.getString("yolcu_ad_soyad"),
+                        rs.getBigDecimal("bilet_fiyati"),
+                        rs.getString("odeme_yontemi"),
+                        rs.getString("bilet_durumu")),
+                sube.subeId(), gun.atStartOfDay(), gun.plusDays(1).atStartOfDay());
+
+        // Özet: iptal edilen biletler listede kalır ama ciroya ve sipariş sayısına katılmaz
+        int aktif = 0;
+        int iptal = 0;
+        BigDecimal ciro = BigDecimal.ZERO;
+        BigDecimal nakit = BigDecimal.ZERO;
+        BigDecimal kart = BigDecimal.ZERO;
+        Set<Integer> aktifSiparisler = new HashSet<>();
+        for (SatisSatiri s : satislar) {
+            if ("IPTAL".equals(s.biletDurumu())) {
+                iptal++;
+                continue;
+            }
+            aktif++;
+            aktifSiparisler.add(s.siparisId());
+            ciro = ciro.add(s.biletFiyati());
+            if ("NAKIT".equals(s.odemeYontemi())) nakit = nakit.add(s.biletFiyati());
+            else kart = kart.add(s.biletFiyati());
+        }
+        return new GunlukSatis(sube, gun, aktifSiparisler.size(), aktif, iptal, ciro, nakit, kart, satislar);
+    }
+
+    // Supabase UTC çalıştığı için "bugün" Türkiye saatine göre veritabanından alınır
+    private LocalDate bugun() {
+        return jdbcTemplate.queryForObject("SELECT (%s)::date".formatted(IptalService.SIMDI), LocalDate.class);
+    }
+
+    private static LocalDateTime zaman(ResultSet rs, String sutun) throws SQLException {
+        Timestamp t = rs.getTimestamp(sutun);
+        return t == null ? null : t.toLocalDateTime();
+    }
+}
