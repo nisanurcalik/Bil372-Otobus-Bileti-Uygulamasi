@@ -45,12 +45,36 @@ export interface BiletDetay extends BiletOzeti {
   odemeTutari: number;
   odemeYontemi: 'KREDI_KARTI' | 'NAKIT';
   odemeDurumu: 'BASARILI' | 'IADE_EDILDI';
+  // İptal ve iade (Hafta 4)
+  iptalTarihi: string | null;
+  iadeTarihi: string | null;
+  iptalSonZamani: string;
+  iptalEdilebilir: boolean;
+  // Değerlendirme (Hafta 4)
+  degerlendirilebilir: boolean;
+  puan: number | null;
+  yorum: string | null;
   siparisBiletleri: BiletOzeti[];
+}
+
+// Sipariş iptalinin sonucu (IptalSonucu.java)
+export interface IptalSonucu {
+  siparisId: number;
+  iptalEdilenBilet: number;
+  iadeTutari: number;
+  iptalTarihi: string;
+}
+
+export interface Degerlendirme {
+  seferId: number;
+  puan: number;
+  yorum: string | null;
+  degerlendirmeTarihi: string;
 }
 
 const BILET_URL = `${API_URL}/musteri/biletler`;
 
-/*Müşteri modülü: Biletlerim, bilet detayı, PDF (BiletController).
+/*Müşteri modülü: Biletlerim, bilet detayı, PDF, iptal (BiletController) ve değerlendirme (DegerlendirmeController).
 Token auth.interceptor tarafından eklenir; müşteri backend'de token'dan bulunur.*/
 @Injectable({ providedIn: 'root' })
 export class BiletService {
@@ -66,6 +90,15 @@ export class BiletService {
 
   pdf(biletId: number): Observable<Blob> {
     return this.http.get(`${BILET_URL}/${biletId}/pdf`, { responseType: 'blob' });
+  }
+
+  // Biletin siparişi komple iptal edilir (gidiş-dönüşte iki ayak birlikte)
+  iptal(biletId: number): Observable<IptalSonucu> {
+    return this.http.post<IptalSonucu>(`${BILET_URL}/${biletId}/iptal`, {});
+  }
+
+  degerlendir(seferId: number, puan: number, yorum: string): Observable<Degerlendirme> {
+    return this.http.put<Degerlendirme>(`${API_URL}/musteri/degerlendirmeler/${seferId}`, { puan, yorum });
   }
 }
 

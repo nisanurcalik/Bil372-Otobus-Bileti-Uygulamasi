@@ -3,6 +3,9 @@
 @if (hata()) {
   <div class="hata">{{ hata() }} <button type="button" (click)="hata.set(null)" aria-label="Kapat">×</button></div>
 }
+@if (basari()) {
+  <div class="basari">{{ basari() }} <button type="button" (click)="basari.set(null)" aria-label="Kapat">×</button></div>
+}
 
 @if (yukleniyor()) {
   <div class="kart bos">Yükleniyor...</div>
@@ -24,10 +27,28 @@
         }
       </div>
     </div>
-    <button type="button" class="btn btn-ana" (click)="pdfIndir()" [disabled]="indiriliyor()">
-      {{ indiriliyor() ? 'İndiriliyor...' : 'PDF indir' }}
-    </button>
+    <div class="baslik-butonlari">
+      @if (b.iptalEdilebilir) {
+        <button type="button" class="btn btn-iptal" (click)="iptalEt()" [disabled]="isleniyor()">
+          {{ isleniyor() ? 'İşleniyor...' : 'Bileti iptal et' }}
+        </button>
+      }
+      <button type="button" class="btn btn-ana" (click)="pdfIndir()" [disabled]="indiriliyor()">
+        {{ indiriliyor() ? 'İndiriliyor...' : 'PDF indir' }}
+      </button>
+    </div>
   </div>
+
+  @if (b.biletDurumu === 'AKTIF' && !b.gecmis) {
+    <p class="ipucu iptal-bilgi">
+      @if (b.iptalEdilebilir) {
+        Bu bilet {{ b.iptalSonZamani | date: 'dd.MM.yyyy HH:mm' }} tarihine kadar iptal edilebilir.
+        @if (b.seyahatTipi === 'GIDIS_DONUS') { Gidiş-dönüş siparişinde gidiş ve dönüş birlikte iptal edilir. }
+      } @else {
+        İptal süresi {{ b.iptalSonZamani | date: 'dd.MM.yyyy HH:mm' }} tarihinde doldu; bu bilet artık iptal edilemez.
+      }
+    </p>
+  }
 
   <div class="kart bilet-kart" [class.iptal]="b.biletDurumu === 'IPTAL' || b.seferDurumu === 'IPTAL'">
     <div class="rota buyuk">
@@ -83,9 +104,48 @@
         </dd>
         <dt>Satış</dt><dd>{{ b.satisKanali === 'GISE' ? 'Gişe · ' + b.subeAdi : 'Online' }}</dd>
         <dt>Sipariş tarihi</dt><dd>{{ b.siparisTarihi | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        @if (b.iptalTarihi) {
+          <dt>İptal tarihi</dt><dd class="kirmizi-yazi">{{ b.iptalTarihi | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        }
+        @if (b.iadeTarihi) {
+          <dt>İade tarihi</dt><dd>{{ b.iadeTarihi | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        }
       </dl>
     </div>
   </div>
+
+  @if (b.degerlendirilebilir) {
+    <div class="kart degerlendirme">
+      <h3>
+        Yolculuğu değerlendirin
+        @if (b.puan) { <span class="soluk">· verdiğiniz puan: {{ b.puan }}/5</span> }
+      </h3>
+      <div class="yildizlar" role="radiogroup" aria-label="Puan">
+        @for (p of PUANLAR; track p) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="secilenPuan() === p"
+            [attr.aria-label]="p + ' puan'"
+            [class.dolu]="(secilenPuan() ?? 0) >= p"
+            (click)="secilenPuan.set(p)"
+          >★</button>
+        }
+      </div>
+      <form class="form" (ngSubmit)="degerlendir()">
+        <label>
+          <span>Yorum <span class="istege-bagli">(isteğe bağlı)</span></span>
+          <textarea name="yorum" [(ngModel)]="yorum" maxlength="500" rows="3"
+            placeholder="Yolculuğunuz nasıldı?"></textarea>
+        </label>
+        <div class="butonlar">
+          <button type="submit" class="btn btn-ana" [disabled]="!secilenPuan() || isleniyor()">
+            {{ b.puan ? 'Güncelle' : 'Gönder' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
 
   @if (b.siparisBiletleri.length > 0) {
     <div class="kart tablo-kutu">

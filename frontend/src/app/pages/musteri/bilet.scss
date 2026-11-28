@@ -119,3 +119,42 @@ dl {
 .kirmizi-yazi { color: #c0392b !important; }
 
 a.btn-satir { text-decoration: none; display: inline-block; }
+
+// İptal ve değerlendirme (Hafta 4)
+.baslik-butonlari { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.btn-iptal {
+  background: white;
+  color: #c0392b;
+  border: 1px solid #f5c6cb;
+  &:hover:not(:disabled) { background: #fdecea; }
+}
+.iptal-bilgi { margin: -8px 0 16px; }
+
+.degerlendirme {
+  margin-top: 16px;
+  .yildizlar { display: flex; gap: 4px; margin-bottom: 12px; }
+  .yildizlar button {
+    background: none;
+    border: none;
+    padding: 0 2px;
+    font-size: 30px;
+    line-height: 1;
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: color 0.15s;
+    &.dolu { color: #f39c12; }
+    &:hover { color: #f6c79a; }
+  }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #dcdde1;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+    outline: none;
+    &:focus { border-color: #3498db; }
+  }
+}

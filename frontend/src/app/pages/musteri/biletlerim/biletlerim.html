@@ -1,5 +1,5 @@
 <h2>Biletlerim</h2>
-<p class="aciklama">Yaklaşan ve geçmiş yolculuklarınız. Bileti açıp ayrıntılarını görebilir, PDF olarak indirebilirsiniz.</p>
+<p class="aciklama">Yaklaşan ve geçmiş yolculuklarınız. Bileti açıp ayrıntılarını görebilir, PDF olarak indirebilir, iptal edebilir ya da yolculuğunuzu değerlendirebilirsiniz.</p>
 
 @if (hata()) {
   <div class="hata">{{ hata() }} <button type="button" (click)="hata.set(null)" aria-label="Kapat">×</button></div>
@@ -58,6 +58,9 @@
             <button type="button" class="btn-satir" (click)="pdfIndir(b)" [disabled]="indiriliyor() === b.biletId">
               {{ indiriliyor() === b.biletId ? 'İndiriliyor...' : 'PDF' }}
             </button>
+            @if (b.gecmis && b.biletDurumu === 'AKTIF' && b.seferDurumu === 'AKTIF') {
+              <a class="btn-satir" [routerLink]="[b.biletId]">Değerlendir</a>
+            }
             <a class="btn-satir secili" [routerLink]="[b.biletId]">Detay</a>
           </span>
         </div>

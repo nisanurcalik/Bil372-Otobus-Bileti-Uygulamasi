@@ -8,8 +8,15 @@ Sahiplik: müşteri yalnızca kendi siparişlerindeki biletleri görür
 bilet numarasının var olup olmadığı belli edilmez.
 
 Geçmiş/gelecek: kalkis_zamani TIMESTAMP (saat dilimsiz, Türkiye saati) tutulur.
-Supabase sunucusu UTC çalıştığı için şimdiki zaman Europe/Istanbul'a çevrilerek karşılaştırılır.*/
+Supabase sunucusu UTC çalıştığı için şimdiki zaman Europe/Istanbul'a çevrilerek karşılaştırılır.
 
+Hafta 4: detay, iptal edilebilirliği (IptalService'teki süre kuralı) ve müşterinin bu sefere verdiği
+değerlendirmeyi de döner. Bilet iptali sipariş bazında IptalService'e devredilir.*/
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -19,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.otobusbileti.backend.dto.BiletDetay;
 import com.otobusbileti.backend.dto.BiletOzeti;
+import com.otobusbileti.backend.dto.IptalSonucu;
 
 @Service
 public class BiletService {
@@ -34,16 +42,41 @@ public class BiletService {
             FROM v_bilet_detay
             """.formatted(SIMDI);
 
+    // İptal süresi (saat) iki kez parametre olarak verilir; değerlendirme müşterinin kendi kaydıdır
     private static final String DETAY_SORGUSU = """
-            SELECT v.*, v.kalkis_zamani < %s AS gecmis
+            SELECT v.*, v.kalkis_zamani < %1$s AS gecmis,
+                   v.siparis_ilk_kalkis - make_interval(hours => ?) AS iptal_son_zamani,
+                   (v.siparis_durumu = 'AKTIF'
+                    AND v.siparis_ilk_kalkis - make_interval(hours => ?) > %1$s) AS iptal_edilebilir,
+                   (v.bilet_durumu = 'AKTIF' AND v.sefer_durumu = 'AKTIF'
+                    AND v.kalkis_zamani <= %1$s) AS degerlendirilebilir,
+                   d.puan, d.yorum
             FROM v_bilet_detay v
+            LEFT JOIN degerlendirme d ON d.musteri_id = v.musteri_id AND d.sefer_id = v.sefer_id
             WHERE v.bilet_id = ? AND v.musteri_id = ?
             """.formatted(SIMDI);
 
     private final JdbcTemplate jdbcTemplate;
+    private final IptalService iptalService;
 
-    public BiletService(JdbcTemplate jdbcTemplate) {
+    public BiletService(JdbcTemplate jdbcTemplate, IptalService iptalService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.iptalService = iptalService;
+    }
+
+    /*Müşterinin bileti üzerinden siparişini komple iptal eder (gidiş-dönüşte iki ayak, çok koltukta tüm koltuklar).
+    Bilet başka bir müşterininse "bulunamadı" denir.*/
+    public IptalSonucu iptalEt(Integer musteriId, Integer biletId) {
+        List<Integer> siparis = jdbcTemplate.queryForList("""
+                SELECT b.siparis_id
+                FROM bilet b
+                JOIN siparis sp ON sp.siparis_id = b.siparis_id
+                WHERE b.bilet_id = ? AND sp.musteri_id = ?
+                """, Integer.class, biletId, musteriId);
+        if (siparis.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Bilet bulunamadı");
+        }
+        return iptalService.siparisIptal(siparis.get(0), musteriId);
     }
 
     // Biletlerim: müşterinin bütün biletleri (iptal edilenler dahil), en yeni kalkış başta
@@ -99,8 +132,15 @@ public class BiletService {
                     rs.getBigDecimal("odeme_tutari"),
                     rs.getString("odeme_yontemi"),
                     rs.getString("odeme_durumu"),
+                    zaman(rs, "iptal_tarihi"),
+                    zaman(rs, "iade_tarihi"),
+                    zaman(rs, "iptal_son_zamani"),
+                    rs.getBoolean("iptal_edilebilir"),
+                    rs.getBoolean("degerlendirilebilir"),
+                    rs.getObject("puan", Integer.class),
+                    rs.getString("yorum"),
                     null);
-        }, biletId, musteriId);
+        }, iptalService.iptalSonSaat(), iptalService.iptalSonSaat(), biletId, musteriId);
 
         if (sonuc.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Bilet bulunamadı");
@@ -113,6 +153,11 @@ public class BiletService {
                 this::ozetOku, d.siparisId(), biletId);
 
         return d.siparisBiletleriyle(digerleri);
+    }
+
+    private static LocalDateTime zaman(ResultSet rs, String sutun) throws SQLException {
+        Timestamp t = rs.getTimestamp(sutun);
+        return t == null ? null : t.toLocalDateTime();
     }
 
     // 18274635290 → 182******90

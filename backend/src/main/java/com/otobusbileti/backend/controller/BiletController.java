@@ -10,15 +10,17 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.otobusbileti.backend.dto.BiletDetay;
 import com.otobusbileti.backend.dto.BiletOzeti;
+import com.otobusbileti.backend.dto.IptalSonucu;
 import com.otobusbileti.backend.service.BiletPdfService;
 import com.otobusbileti.backend.service.BiletService;
 
-/*Müşteri: Biletlerim, bilet detayı ve PDF indirme.
+/*Müşteri: Biletlerim, bilet detayı, PDF indirme ve bilet iptali.
 /api/musteri/** yalnızca MUSTERI rolüne açıktır (SecurityConfig); müşteri id'si token'dan (sub) alınır,
 istekten alınmaz. Böylece kimse başkasının biletini numarasıyla isteyemez.*/
 @RestController
@@ -51,6 +53,12 @@ public class BiletController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename("bilet-" + id + ".pdf").build().toString())
                 .body(pdf);
+    }
+
+    // Biletin siparişi komple iptal edilir (gidiş-dönüşte iki ayak birlikte); ödeme IADE_EDILDI olur
+    @PostMapping("/{id}/iptal")
+    public IptalSonucu iptal(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
+        return biletService.iptalEt(musteriId(jwt), id);
     }
 
     private static Integer musteriId(Jwt jwt) {
