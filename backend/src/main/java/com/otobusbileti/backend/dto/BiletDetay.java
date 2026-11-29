@@ -49,6 +49,17 @@ public record BiletDetay(
         String odemeYontemi,
         String odemeDurumu,
 
+        // İptal ve iade (Hafta 4)
+        LocalDateTime iptalTarihi,
+        LocalDateTime iadeTarihi,
+        LocalDateTime iptalSonZamani,   // siparişin ilk kalkışı - iptal süresi
+        boolean iptalEdilebilir,        // sipariş aktif ve iptal süresi geçmemiş
+
+        // Değerlendirme (Hafta 4): müşterinin bu sefere verdiği puan/yorum (yoksa null)
+        boolean degerlendirilebilir,    // bilet ve sefer aktif, sefer kalkmış
+        Integer puan,
+        String yorum,
+
         List<BiletOzeti> siparisBiletleri
 ) {
     public BiletDetay siparisBiletleriyle(List<BiletOzeti> liste) {
@@ -58,6 +69,8 @@ public record BiletDetay(
                 plaka, otobusModeli, koltukDuzeni, koltukNo, koltukTipi,
                 yolcuAdSoyad, yolcuTc, cinsiyet,
                 biletFiyati, biletDurumu, satisKanali, subeAdi, odemeTutari, odemeYontemi, odemeDurumu,
+                iptalTarihi, iadeTarihi, iptalSonZamani, iptalEdilebilir,
+                degerlendirilebilir, puan, yorum,
                 liste);
     }
 }
