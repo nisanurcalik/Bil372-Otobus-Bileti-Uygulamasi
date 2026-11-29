@@ -1,0 +1,19 @@
+// Günlük satış özet kartları
+.ozet {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+
+  .kart {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  span { font-size: 13px; color: #7f8c8d; }
+  strong { font-size: 22px; color: #2c3e50; }
+  small { font-size: 12.5px; color: #a0aec0; }
+}
+
+tr.soluk td { color: #a0aec0; }

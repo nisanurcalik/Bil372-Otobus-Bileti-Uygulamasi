@@ -28,3 +28,13 @@ Seed data'daki hesapların hepsinin şifresi `Test1234!`:
 | yonetici@otobus.test | Yönetici |
 | gise.esenler@otobus.test | Gişe görevlisi |
 | elif.kaya@ornek.test | Müşteri |
+| musteri00001@ornek.test … musteri20000@ornek.test | Müşteri (büyük veri seti) |
+| gise01@otobus.test … gise81@otobus.test | Gişe görevlisi, plaka kodundaki ilin otogar şubesi (şubesi olmayan iller) |
+
+## Veri seti
+
+`V308__buyuk_veri_seti.sql` veritabanına 81 ilin tamamını ve yaklaşık 670.000 satır veri ekler
+(55 bin sefer, 194 bin bilet, 118 bin sipariş/ödeme, 20 bin müşteri, 32 bin değerlendirme).
+Her il İstanbul ve Ankara'ya bağlıdır; seferler migration'ın çalıştığı günden 75 gün öncesi ile
+45 gün sonrası arasındadır. Otobüs ve personel hatta özeldir, aynı otobüs/şoför/muavin çakışan
+iki seferde yer almaz.

@@ -1,0 +1,72 @@
+<h2>Günlük Satışlar</h2>
+<p class="aciklama">
+  @if (rapor(); as r) {
+    {{ r.sube.subeAdi }} ({{ r.sube.terminalAdi }}, {{ r.sube.sehirAdi }}) şubesinde seçilen günde satılan biletler.
+  } @else {
+    Şubenizde seçilen günde satılan biletler.
+  }
+  İptal edilen biletler listede görünür ama ciroya katılmaz.
+</p>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="hata.set(null)" aria-label="Kapat">×</button></div>
+}
+
+<div class="kart">
+  <form class="form" (ngSubmit)="yukle(tarih)">
+    <label class="dar">
+      Tarih
+      <input type="date" name="tarih" [(ngModel)]="tarih" required />
+    </label>
+    <div class="butonlar">
+      <button type="button" class="btn btn-ikincil" (click)="gunDegistir(-1)" [disabled]="!tarih" aria-label="Önceki gün">‹</button>
+      <button type="submit" class="btn btn-ana" [disabled]="!tarih || yukleniyor()">Göster</button>
+      <button type="button" class="btn btn-ikincil" (click)="gunDegistir(1)" [disabled]="!tarih" aria-label="Sonraki gün">›</button>
+      <button type="button" class="btn btn-ikincil" (click)="yukle()">Bugün</button>
+    </div>
+  </form>
+</div>
+
+@if (yukleniyor() && !rapor()) {
+  <div class="kart bos">Yükleniyor...</div>
+} @else if (rapor(); as r) {
+  <div class="ozet">
+    <div class="kart"><span>Ciro</span><strong>{{ r.ciro | tl }}</strong></div>
+    <div class="kart"><span>Satılan bilet</span><strong>{{ r.biletSayisi }}</strong><small>{{ r.siparisSayisi }} sipariş</small></div>
+    <div class="kart"><span>Nakit / Kart</span><strong>{{ r.nakit | tl }}</strong><small>{{ r.krediKarti | tl }} kredi kartı</small></div>
+    <div class="kart"><span>İptal edilen</span><strong>{{ r.iptalBiletSayisi }}</strong><small>bilet</small></div>
+  </div>
+
+  <div class="kart tablo-kutu">
+    <h3>{{ r.tarih | date: 'dd.MM.yyyy' }} satışları <span class="soluk">· {{ r.satislar.length }} bilet</span></h3>
+    <table>
+      <thead>
+        <tr><th>Saat</th><th>Sipariş</th><th>Bilet</th><th>Güzergah</th><th>Kalkış</th><th>Koltuk</th><th>Yolcu</th><th>Ödeme</th><th>Fiyat</th><th>Durum</th></tr>
+      </thead>
+      <tbody>
+        @for (s of r.satislar; track s.biletId) {
+          <tr [class.soluk]="s.biletDurumu === 'IPTAL'">
+            <td>{{ s.siparisTarihi | date: 'HH:mm' }}</td>
+            <td>#{{ s.siparisId }}</td>
+            <td>#{{ s.biletId }}</td>
+            <td>{{ s.guzergahAdi }}</td>
+            <td>{{ s.kalkisZamani | date: 'dd.MM.yyyy HH:mm' }}</td>
+            <td>{{ s.koltukNo }}</td>
+            <td>{{ s.yolcuAdSoyad }}</td>
+            <td>{{ s.odemeYontemi === 'NAKIT' ? 'Nakit' : 'Kart' }}</td>
+            <td>{{ s.biletFiyati | tl }}</td>
+            <td>
+              @if (s.biletDurumu === 'IPTAL') {
+                <span class="etiket kirmizi">İptal</span>
+              } @else {
+                <span class="etiket yesil">Aktif</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="10" class="bos">Bu gün şubede satış yapılmamış.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
