@@ -1,0 +1,115 @@
+<h2>Bilet İptali</h2>
+<p class="aciklama">
+  Bilet ya da sipariş numarasıyla siparişi bulun. İptal sipariş bazındadır: gidiş-dönüş ve çok koltuklu siparişlerde bütün biletler birlikte iptal edilir.
+</p>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="hata.set(null)" aria-label="Kapat">×</button></div>
+}
+@if (basari()) {
+  <div class="basari">{{ basari() }} <button type="button" (click)="basari.set(null)" aria-label="Kapat">×</button></div>
+}
+
+<div class="kart">
+  <form class="form" #f="ngForm" (ngSubmit)="ara()">
+    <label class="dar">
+      Arama
+      <select name="aramaTipi" [(ngModel)]="aramaTipi">
+        <option value="bilet">Bilet no</option>
+        <option value="siparis">Sipariş no</option>
+      </select>
+    </label>
+    <label>
+      {{ aramaTipi === 'bilet' ? 'Bilet numarası' : 'Sipariş numarası' }}
+      <input type="number" name="numara" [(ngModel)]="numara" required min="1" placeholder="Örn. 12" />
+    </label>
+    <div class="butonlar">
+      <button type="submit" class="btn btn-ana" [disabled]="f.invalid || araniyor()">
+        {{ araniyor() ? 'Aranıyor...' : 'Bul' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+@if (siparis(); as s) {
+  <div class="detay-baslik">
+    <div>
+      <h2>Sipariş #{{ s.siparisId }}</h2>
+      <div class="etiketler">
+        <span class="etiket yon">{{ s.seyahatTipi === 'GIDIS_DONUS' ? 'Gidiş-dönüş' : 'Tek yön' }}</span>
+        <span class="etiket">{{ s.satisKanali === 'GISE' ? 'Gişe · ' + s.subeAdi : 'Online' }}</span>
+        <span class="etiket">{{ s.uyeMusteri ? 'Üye müşteri' : 'Üye olmayan yolcu' }}</span>
+        @if (s.siparisDurumu === 'IPTAL') {
+          <span class="etiket kirmizi">İptal edildi</span>
+        } @else {
+          <span class="etiket yesil">Aktif</span>
+        }
+      </div>
+    </div>
+    @if (s.iptalEdilebilir) {
+      <button type="button" class="btn btn-iptal" (click)="iptalEt()" [disabled]="iptalEdiliyor()">
+        {{ iptalEdiliyor() ? 'İptal ediliyor...' : 'Siparişi iptal et' }}
+      </button>
+    }
+  </div>
+
+  @if (s.siparisDurumu === 'AKTIF') {
+    <p class="ipucu iptal-bilgi" [class.uyari]="!s.iptalEdilebilir">
+      @if (s.iptalEdilebilir) {
+        Son iptal zamanı: {{ s.iptalSonZamani | date: 'dd.MM.yyyy HH:mm' }}
+      } @else {
+        İptal süresi {{ s.iptalSonZamani | date: 'dd.MM.yyyy HH:mm' }} tarihinde doldu; bu sipariş iptal edilemez.
+      }
+    </p>
+  }
+
+  <div class="detay-izgara">
+    <div class="kart">
+      <h3>Ödeme</h3>
+      <dl>
+        <dt>Tutar</dt><dd>{{ s.odemeTutari | tl }}</dd>
+        <dt>Yöntem</dt><dd>{{ s.odemeYontemi === 'NAKIT' ? 'Nakit' : 'Kredi kartı' }}</dd>
+        <dt>Durum</dt>
+        <dd [class.kirmizi-yazi]="s.odemeDurumu === 'IADE_EDILDI'">
+          {{ s.odemeDurumu === 'IADE_EDILDI' ? 'İade edildi' : 'Başarılı' }}
+        </dd>
+        <dt>Sipariş tarihi</dt><dd>{{ s.siparisTarihi | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        @if (s.iptalTarihi) {
+          <dt>İptal tarihi</dt><dd class="kirmizi-yazi">{{ s.iptalTarihi | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        }
+      </dl>
+    </div>
+  </div>
+
+  <div class="kart tablo-kutu">
+    <h3>Biletler</h3>
+    <table>
+      <thead>
+        <tr><th>Bilet</th><th>Yön</th><th>Güzergah</th><th>Kalkış</th><th>Koltuk</th><th>Yolcu</th><th>T.C.</th><th>Fiyat</th><th>Durum</th></tr>
+      </thead>
+      <tbody>
+        @for (b of s.biletler; track b.biletId) {
+          <tr>
+            <td>#{{ b.biletId }}</td>
+            <td>{{ yonEtiketi[b.yon] }}</td>
+            <td>{{ b.guzergahAdi }}</td>
+            <td>{{ b.kalkisZamani | date: 'dd.MM.yyyy HH:mm' }}</td>
+            <td>{{ b.koltukNo }}</td>
+            <td>{{ b.yolcuAdSoyad }}</td>
+            <td>{{ b.yolcuTc }}</td>
+            <td>{{ b.biletFiyati | tl }}</td>
+            <td>
+              @if (b.seferDurumu === 'IPTAL') {
+                <span class="etiket kirmizi">Sefer iptal</span>
+              } @else if (b.biletDurumu === 'IPTAL') {
+                <span class="etiket kirmizi">İptal</span>
+              } @else {
+                <span class="etiket yesil">Aktif</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
