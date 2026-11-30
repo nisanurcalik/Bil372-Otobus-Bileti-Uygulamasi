@@ -44,7 +44,7 @@ class SatinAlmaConcurrencyTest {
     @BeforeEach
     void hazirlik() {
         temizle();
-        // En az 2 boş koltuğu bulunan aktif bir seferi bul
+        // En az 2 boş koltuğu bulunan, kalkışı gelecekte olan aktif bir seferi bul
         aktifSeferId = jdbcTemplate.queryForObject(
                 """
                 SELECT s.sefer_id
@@ -52,6 +52,7 @@ class SatinAlmaConcurrencyTest {
                 JOIN koltuk k ON s.otobus_id = k.otobus_id
                 LEFT JOIN bilet b ON s.sefer_id = b.sefer_id AND k.koltuk_no = b.koltuk_no AND b.bilet_durumu <> 'IPTAL'
                 WHERE s.sefer_durumu = 'AKTIF' AND b.bilet_id IS NULL
+                  AND s.kalkis_zamani > (now() AT TIME ZONE 'Europe/Istanbul')
                 GROUP BY s.sefer_id
                 HAVING COUNT(*) >= 2
                 LIMIT 1
@@ -101,10 +102,10 @@ class SatinAlmaConcurrencyTest {
             try {
                 baslangicSinyali.await();
                 SatinAlmaRequest req = new SatinAlmaRequest(
-                        aktifSeferId, null, "KREDI_KARTI",
+                        aktifSeferId, "KREDI_KARTI",
                         List.of(new YolcuBiletIstegi(hedefKoltuk, "Test Yolcu Bir", TEST_TC_1, "K"))
                 );
-                basariliSonuclar.add(satinAlmaService.biletSatinAl(req));
+                basariliSonuclar.add(satinAlmaService.biletSatinAl(null, req));
             } catch (Throwable t) {
                 hatalar.add(t);
             }
@@ -114,10 +115,10 @@ class SatinAlmaConcurrencyTest {
             try {
                 baslangicSinyali.await();
                 SatinAlmaRequest req = new SatinAlmaRequest(
-                        aktifSeferId, null, "KREDI_KARTI",
+                        aktifSeferId, "KREDI_KARTI",
                         List.of(new YolcuBiletIstegi(hedefKoltuk, "Test Yolcu Iki", TEST_TC_2, "E"))
                 );
-                basariliSonuclar.add(satinAlmaService.biletSatinAl(req));
+                basariliSonuclar.add(satinAlmaService.biletSatinAl(null, req));
             } catch (Throwable t) {
                 hatalar.add(t);
             }
@@ -149,14 +150,14 @@ class SatinAlmaConcurrencyTest {
     @Test
     void ikinciKoltukDoluysa_tumSiparisRollbackOlmali() {
         // Önce bosKoltuk1'i 1. kullanıcıya sat
-        satinAlmaService.biletSatinAl(new SatinAlmaRequest(
-                aktifSeferId, null, "KREDI_KARTI",
+        satinAlmaService.biletSatinAl(null, new SatinAlmaRequest(
+                aktifSeferId, "KREDI_KARTI",
                 List.of(new YolcuBiletIstegi(bosKoltuk1, "Test Yolcu Bir", TEST_TC_1, "K"))
         ));
 
         // 2. kullanıcı [bosKoltuk2, bosKoltuk1] koltuklarını tek siparişte almaya çalışsın (bosKoltuk2 boş, bosKoltuk1 dolu)
         SatinAlmaRequest cokluIstek = new SatinAlmaRequest(
-                aktifSeferId, null, "KREDI_KARTI",
+                aktifSeferId, "KREDI_KARTI",
                 List.of(
                         new YolcuBiletIstegi(bosKoltuk2, "Test Yolcu Iki", TEST_TC_2, "E"),
                         new YolcuBiletIstegi(bosKoltuk1, "Test Yolcu Iki", TEST_TC_2, "E")
@@ -165,7 +166,7 @@ class SatinAlmaConcurrencyTest {
 
         ResponseStatusException ex = assertThrows(
                 ResponseStatusException.class,
-                () -> satinAlmaService.biletSatinAl(cokluIstek)
+                () -> satinAlmaService.biletSatinAl(null, cokluIstek)
         );
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
 

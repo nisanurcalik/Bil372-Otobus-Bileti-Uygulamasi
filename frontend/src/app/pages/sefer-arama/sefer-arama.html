@@ -26,7 +26,7 @@
 
     <div class="form-group">
       <label>Gidiş Tarihi</label>
-      <input type="date" lang="tr" [ngModel]="tarih()" (ngModelChange)="tarih.set($event)">
+      <input type="date" lang="tr" [min]="bugun" [ngModel]="tarih()" (ngModelChange)="tarih.set($event)">
     </div>
 
     <button class="btn-search" (click)="seferAra()">Sefer Ara</button>
