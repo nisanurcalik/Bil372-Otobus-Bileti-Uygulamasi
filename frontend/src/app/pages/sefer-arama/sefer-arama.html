@@ -4,6 +4,24 @@
     <p>Hızlı ve Güvenli Sefer Arama</p>
   </header>
 
+  <!-- Seyahat Tipi Seçimi -->
+  <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+    <button
+      type="button"
+      class="btn-select"
+      [class.active]="seyahatTipi() === 'TEK_YON'"
+      (click)="seyahatTipiDegistir('TEK_YON')">
+      Tek Yön
+    </button>
+    <button
+      type="button"
+      class="btn-select"
+      [class.active]="seyahatTipi() === 'GIDIS_DONUS'"
+      (click)="seyahatTipiDegistir('GIDIS_DONUS')">
+      Gidiş - Dönüş
+    </button>
+  </div>
+
   <!-- Arama Formu -->
   <div class="search-card">
     <div class="form-group">
@@ -29,18 +47,29 @@
       <input type="date" lang="tr" [min]="bugun" [ngModel]="tarih()" (ngModelChange)="tarih.set($event)">
     </div>
 
+    @if (seyahatTipi() === 'GIDIS_DONUS') {
+      <div class="form-group">
+        <label>Dönüş Tarihi</label>
+        <input type="date" lang="tr" [min]="tarih()" [ngModel]="donusTarihi()" (ngModelChange)="donusTarihi.set($event)">
+      </div>
+    }
+
     <button class="btn-search" (click)="seferAra()">Sefer Ara</button>
   </div>
 
-  <!-- Sonuçlar -->
+  <!-- Gidiş Seferleri Sonuçları -->
   <div class="results-container">
     @if (yukleniyor()) {
       <div class="loading">Seferler aranıyor...</div>
     }
 
+    @if (aramaYapildi() && !yukleniyor() && seyahatTipi() === 'GIDIS_DONUS') {
+      <h2 style="margin: 12px 0;">1. Gidiş Seferleri</h2>
+    }
+
     @if (aramaYapildi() && !yukleniyor() && seferler().length === 0) {
       <div class="no-result">
-        Aradığınız kriterlere uygun sefer bulunamadı.
+        Aradığınız kriterlere uygun gidiş seferi bulunamadı.
       </div>
     }
 
@@ -78,7 +107,7 @@
           </div>
         </div>
 
-        <!-- Açılır Koltuk Şeması ve Yolcu Bilgileri Paneli -->
+        <!-- Açılır Gidiş Koltuk Şeması ve Yolcu Bilgileri Paneli -->
         @if (seciliSeferId() === sefer.seferId) {
           <div class="seat-selection-drawer">
             @if (koltuklarYukleniyor()) {
@@ -88,11 +117,10 @@
                 <!-- Sol: Otobüs Koltuk Krokisi -->
                 <div class="bus-schema-box">
                   <div class="schema-header">
-                    <h3>Koltuk Seçimi ({{ aktifKoltukDuzeni() }})</h3>
+                    <h3>{{ seyahatTipi() === 'GIDIS_DONUS' ? 'Gidiş Koltuk Seçimi' : 'Koltuk Seçimi' }} ({{ aktifKoltukDuzeni() }})</h3>
                     <span class="max-hint">En fazla 4 koltuk</span>
                   </div>
 
-                  <!-- Renk Açıklamaları -->
                   <div class="legend">
                     <div class="legend-item"><span class="box bos"></span> Boş</div>
                     <div class="legend-item"><span class="box secili"></span> Seçili</div>
@@ -100,7 +128,6 @@
                     <div class="legend-item"><span class="box dolu-k"></span> Dolu (K)</div>
                   </div>
 
-                  <!-- Otobüs Gövdesi -->
                   <div class="bus-body">
                     <div class="driver-row">
                       <span class="steering-wheel" title="Şoför">🛞 Şoför</span>
@@ -111,7 +138,6 @@
                       @for (sira of koltukSiralari(); track $index) {
                         <div class="seat-row" [class.layout-2-2]="aktifKoltukDuzeni() === '2+2'">
                           @if (aktifKoltukDuzeni() === '2+1') {
-                            <!-- Sol Tekli Koltuk -->
                             <div class="seat-group-left">
                               @if (sira[0]; as k0) {
                                 <button
@@ -129,7 +155,6 @@
 
                             <div class="aisle"></div>
 
-                            <!-- Sağ İkili Koltuk -->
                             <div class="seat-group-right">
                               @for (k of sira.slice(1); track k.koltukNo) {
                                 <button
@@ -145,7 +170,6 @@
                               }
                             </div>
                           } @else {
-                            <!-- 2+2 Düzen: Sol 2 + Koridor + Sağ 2 -->
                             <div class="seat-group-left">
                               @for (k of sira.slice(0, 2); track k.koltukNo) {
                                 <button
@@ -187,7 +211,6 @@
                 <!-- Sağ: Dinamik Yolcu Bilgisi, Ödeme ve Kesilen Bilet Özeti -->
                 <div class="passenger-form-box">
                   @if (kesilenSiparis(); as siparis) {
-                    <!-- Satın Alma Tamamlandı Özeti -->
                     <div class="ticket-receipt">
                       <div class="receipt-header">
                         <span class="badge-ok">✅ Ödeme Başarılı • Biletleriniz Kesildi</span>
@@ -199,7 +222,12 @@
                         @for (bilet of siparis.biletler; track bilet.biletId) {
                           <div class="receipt-ticket-item">
                             <div>
-                              <strong>Koltuk {{ bilet.koltukNo }} — {{ bilet.yolcuAdSoyad }}</strong>
+                              <strong>
+                                @if (bilet.yon && bilet.yon !== 'TEK_YON') {
+                                  [{{ bilet.yon === 'GIDIS' ? 'Gidiş' : 'Dönüş' }}]
+                                }
+                                Koltuk {{ bilet.koltukNo }} — {{ bilet.yolcuAdSoyad }}
+                              </strong>
                               <span>Bilet No: #{{ bilet.biletId }} • T.C.: {{ bilet.yolcuTc }} ({{ bilet.cinsiyet }})</span>
                             </div>
                             <span class="ticket-price">{{ bilet.biletFiyati }} TL</span>
@@ -215,14 +243,15 @@
                       </div>
                     </div>
                   } @else {
-                    <h3>{{ odemeAdimiAcik() ? 'Ödeme Bilgileri' : 'Yolcu Bilgileri' }}</h3>
+                    <h3>
+                      {{ odemeAdimiAcik() ? 'Ödeme Bilgileri' : (seyahatTipi() === 'GIDIS_DONUS' ? 'Gidiş Yolcu Bilgileri' : 'Yolcu Bilgileri') }}
+                    </h3>
 
                     @if (yolcular().length === 0) {
                       <div class="empty-selection">
                         Soldaki otobüs şemasından koltuk seçtiğinizde her koltuk için yolcu bilgi formu burada açılacaktır.
                       </div>
                     } @else if (!odemeAdimiAcik()) {
-                      <!-- Adım 1: Yolcu Bilgileri -->
                       <div class="passenger-list">
                         @for (yolcu of yolcular(); track yolcu.koltukNo) {
                           <div class="passenger-card">
@@ -273,13 +302,24 @@
                         }
                       </div>
 
+                      @if (seyahatTipi() === 'GIDIS_DONUS') {
+                        <div class="empty-selection" style="margin-top: 10px;">
+                          Aşağıdaki <strong>2. Dönüş Seferleri</strong> bölümünden dönüş seferi ve koltuğunuzu seçtikten sonra ödemeye geçebilirsiniz.
+                        </div>
+                      }
+
                       @if (formHataMesaji()) {
                         <div class="alert-error">{{ formHataMesaji() }}</div>
                       }
 
                       <div class="checkout-summary">
                         <div class="total-info">
-                          <span>{{ yolcular().length }} Koltuk × {{ sefer.tabanFiyat }} TL</span>
+                          <span>
+                            Gidiş: {{ yolcular().length }} Koltuk × {{ sefer.tabanFiyat }} TL
+                            @if (seyahatTipi() === 'GIDIS_DONUS' && seciliDonusSeferi(); as ds) {
+                              | Dönüş: {{ donusYolcular().length }} Koltuk × {{ ds.tabanFiyat }} TL
+                            }
+                          </span>
                           <strong>Toplam: {{ toplamTutarHesapla(sefer.tabanFiyat) }} TL</strong>
                         </div>
                         <button type="button" class="btn-continue" (click)="devamEt(sefer)">
@@ -287,10 +327,14 @@
                         </button>
                       </div>
                     } @else {
-                      <!-- Adım 2: Ödeme Ekranı -->
                       <div class="payment-box">
                         <div class="selected-passengers-bar">
-                          <span>Seçili Koltuklar: <strong>{{ yolcular().length }} adet</strong></span>
+                          <span>
+                            Gidiş: <strong>{{ yolcular().length }} koltuk</strong>
+                            @if (seyahatTipi() === 'GIDIS_DONUS') {
+                              | Dönüş: <strong>{{ donusYolcular().length }} koltuk</strong>
+                            }
+                          </span>
                           <button type="button" class="btn-back-step" (click)="odemeAdimiAcik.set(false); formHataMesaji.set(null)">
                             ← Yolcu Bilgilerine Dön
                           </button>
@@ -352,7 +396,7 @@
 
                         <div class="checkout-summary">
                           <div class="total-info">
-                            <span>Ödenecek Tutar</span>
+                            <span>Ödenecek Toplam Tutar</span>
                             <strong>{{ toplamTutarHesapla(sefer.tabanFiyat) }} TL</strong>
                           </div>
                           <button
@@ -372,6 +416,235 @@
           </div>
         }
       </div>
+    }
+
+    <!-- Dönüş Seferleri (Gidiş-Dönüş Seçiliyse) -->
+    @if (aramaYapildi() && !yukleniyor() && seyahatTipi() === 'GIDIS_DONUS') {
+      <h2 style="margin: 24px 0 12px;">2. Dönüş Seferleri</h2>
+
+      @if (donusSeferler().length === 0) {
+        <div class="no-result">
+          Seçilen dönüş tarihine uygun sefer bulunamadı.
+        </div>
+      }
+
+      @for (dSefer of donusSeferler(); track dSefer.seferId) {
+        <div class="sefer-wrapper">
+          <div class="sefer-card">
+            <div class="sefer-info">
+              <div class="sefer-header">
+                <span class="route">{{ dSefer.guzergahAdi }}</span>
+                <span class="bus-model">🚌 {{ dSefer.otobusModeli }}</span>
+              </div>
+              <div class="terminals">
+                <span><strong>Kalkış:</strong> {{ dSefer.kalkisTerminali }}</span>
+                <span> ➔ </span>
+                <span><strong>Varış:</strong> {{ dSefer.varisTerminali }}</span>
+              </div>
+              <div class="time">
+                🕒 <strong>Kalkış:</strong> {{ dSefer.kalkisZamani | date:'dd.MM.yyyy HH:mm' }}
+                &nbsp;|&nbsp;
+                🏁 <strong>Tahmini Varış:</strong> {{ getTahminiVaris(dSefer.kalkisZamani, dSefer.tahminiSureDakika || 300) | date:'HH:mm' }}
+              </div>
+            </div>
+
+            <div class="sefer-action">
+              <div class="seats" [class.alert]="dSefer.bosKoltukSayisi < 5">
+                Son {{ dSefer.bosKoltukSayisi }} Koltuk!
+              </div>
+              <div class="price">{{ dSefer.tabanFiyat }} TL</div>
+              <button
+                class="btn-select"
+                [class.active]="seciliDonusSeferId() === dSefer.seferId"
+                (click)="donusKoltukSeciminiAcKapat(dSefer.seferId)">
+                {{ seciliDonusSeferId() === dSefer.seferId ? 'Kapat ▲' : 'Dönüş Koltuğu Seç ▼' }}
+              </button>
+            </div>
+          </div>
+
+          @if (seciliDonusSeferId() === dSefer.seferId) {
+            <div class="seat-selection-drawer">
+              @if (donusKoltuklarYukleniyor()) {
+                <div class="loading">Dönüş koltuk şeması yükleniyor...</div>
+              } @else {
+                <div class="drawer-grid">
+                  <div class="bus-schema-box">
+                    <div class="schema-header">
+                      <h3>Dönüş Koltuk Seçimi ({{ aktifDonusKoltukDuzeni() }})</h3>
+                      <span class="max-hint">En fazla 4 koltuk</span>
+                    </div>
+
+                    <div class="legend">
+                      <div class="legend-item"><span class="box bos"></span> Boş</div>
+                      <div class="legend-item"><span class="box secili"></span> Seçili</div>
+                      <div class="legend-item"><span class="box dolu-e"></span> Dolu (E)</div>
+                      <div class="legend-item"><span class="box dolu-k"></span> Dolu (K)</div>
+                    </div>
+
+                    <div class="bus-body">
+                      <div class="driver-row">
+                        <span class="steering-wheel" title="Şoför">🛞 Şoför</span>
+                        <span class="door-label">Ön Kapı ➔</span>
+                      </div>
+
+                      <div class="seat-rows">
+                        @for (sira of donusKoltukSiralari(); track $index) {
+                          <div class="seat-row" [class.layout-2-2]="aktifDonusKoltukDuzeni() === '2+2'">
+                            @if (aktifDonusKoltukDuzeni() === '2+1') {
+                              <div class="seat-group-left">
+                                @if (sira[0]; as k0) {
+                                  <button
+                                    type="button"
+                                    class="seat-btn"
+                                    [disabled]="k0.dolu"
+                                    [class.dolu-e]="k0.dolu && k0.cinsiyet === 'E'"
+                                    [class.dolu-k]="k0.dolu && k0.cinsiyet === 'K'"
+                                    [class.secili]="donusKoltukSeciliMi(k0.koltukNo)"
+                                    (click)="donusKoltukTikla(k0)">
+                                    {{ k0.koltukNo }}
+                                  </button>
+                                }
+                              </div>
+
+                              <div class="aisle"></div>
+
+                              <div class="seat-group-right">
+                                @for (k of sira.slice(1); track k.koltukNo) {
+                                  <button
+                                    type="button"
+                                    class="seat-btn"
+                                    [disabled]="k.dolu"
+                                    [class.dolu-e]="k.dolu && k.cinsiyet === 'E'"
+                                    [class.dolu-k]="k.dolu && k.cinsiyet === 'K'"
+                                    [class.secili]="donusKoltukSeciliMi(k.koltukNo)"
+                                    (click)="donusKoltukTikla(k)">
+                                    {{ k.koltukNo }}
+                                  </button>
+                                }
+                              </div>
+                            } @else {
+                              <div class="seat-group-left">
+                                @for (k of sira.slice(0, 2); track k.koltukNo) {
+                                  <button
+                                    type="button"
+                                    class="seat-btn"
+                                    [disabled]="k.dolu"
+                                    [class.dolu-e]="k.dolu && k.cinsiyet === 'E'"
+                                    [class.dolu-k]="k.dolu && k.cinsiyet === 'K'"
+                                    [class.secili]="donusKoltukSeciliMi(k.koltukNo)"
+                                    (click)="donusKoltukTikla(k)">
+                                    {{ k.koltukNo }}
+                                  </button>
+                                }
+                              </div>
+
+                              <div class="aisle"></div>
+
+                              <div class="seat-group-right">
+                                @for (k of sira.slice(2, 4); track k.koltukNo) {
+                                  <button
+                                    type="button"
+                                    class="seat-btn"
+                                    [disabled]="k.dolu"
+                                    [class.dolu-e]="k.dolu && k.cinsiyet === 'E'"
+                                    [class.dolu-k]="k.dolu && k.cinsiyet === 'K'"
+                                    [class.secili]="donusKoltukSeciliMi(k.koltukNo)"
+                                    (click)="donusKoltukTikla(k)">
+                                    {{ k.koltukNo }}
+                                  </button>
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="passenger-form-box">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <h3>Dönüş Yolcu Bilgileri</h3>
+                      @if (yolcular().length > 0 && donusYolcular().length > 0) {
+                        <button type="button" class="btn-back-step" (click)="gidisBilgileriniDonuseKopyala()">
+                          Gidiş Yolcularını Kopyala
+                        </button>
+                      }
+                    </div>
+
+                    @if (donusYolcular().length === 0) {
+                      <div class="empty-selection">
+                        Soldaki otobüs şemasından dönüş koltuğu seçiniz.
+                      </div>
+                    } @else {
+                      <div class="passenger-list">
+                        @for (yolcu of donusYolcular(); track yolcu.koltukNo) {
+                          <div class="passenger-card">
+                            <div class="passenger-card-header">
+                              <span class="seat-badge">🪑 Dönüş Koltuk No: {{ yolcu.koltukNo }}</span>
+                              <button
+                                type="button"
+                                class="btn-remove-seat"
+                                (click)="donusKoltukTikla({ koltukNo: yolcu.koltukNo, koltukTipi: '', koltukDuzeni: '', dolu: false, cinsiyet: null })">
+                                Kaldır ✕
+                              </button>
+                            </div>
+
+                            <div class="passenger-fields">
+                              <div class="field">
+                                <label>Ad Soyad *</label>
+                                <input
+                                  type="text"
+                                  placeholder="Örn: Ahmet Yılmaz"
+                                  [ngModel]="yolcu.yolcuAdSoyad"
+                                  (ngModelChange)="donusYolcuGuncelle(yolcu.koltukNo, 'yolcuAdSoyad', $event)">
+                              </div>
+
+                              <div class="field-row">
+                                <div class="field">
+                                  <label>T.C. Kimlik No *</label>
+                                  <input
+                                    type="text"
+                                    maxlength="11"
+                                    placeholder="11 haneli T.C. No"
+                                    [ngModel]="yolcu.yolcuTc"
+                                    (ngModelChange)="donusYolcuGuncelle(yolcu.koltukNo, 'yolcuTc', $event)">
+                                </div>
+
+                                <div class="field">
+                                  <label>Cinsiyet *</label>
+                                  <select
+                                    [ngModel]="yolcu.cinsiyet"
+                                    (ngModelChange)="donusYolcuGuncelle(yolcu.koltukNo, 'cinsiyet', $event)">
+                                    <option value="">Seçiniz</option>
+                                    <option value="E">Erkek</option>
+                                    <option value="K">Kadın</option>
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        }
+                      </div>
+
+                      @if (seciliGidisSeferi(); as gs) {
+                        <div class="checkout-summary">
+                          <div class="total-info">
+                            <span>Gidiş + Dönüş Toplam</span>
+                            <strong>{{ toplamTutarHesapla(gs.tabanFiyat) }} TL</strong>
+                          </div>
+                          <button type="button" class="btn-continue" (click)="devamEt(gs)">
+                            Bilgileri Onayla ve Ödemeye Geç ➔
+                          </button>
+                        </div>
+                      }
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
     }
   </div>
 </div>

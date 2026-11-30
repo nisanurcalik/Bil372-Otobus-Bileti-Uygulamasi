@@ -1,6 +1,6 @@
 package com.otobusbileti.backend.service;
 
-/*Gişe görevlisi: bilet/sipariş numarasıyla sipariş bulma, gişeden iptal ve şubenin günlük satış listesi.
+/*Gişe görevlisi: gişeden bilet satışı, bilet/sipariş numarasıyla sipariş bulma, gişeden iptal ve şubenin günlük satış listesi.
 
 Şube: görevlinin şubesi istekten değil, her istekte token'daki kullanıcıdan (kullanici_id → gise_gorevlisi.sube_id)
 bulunur. Görevli başka şubeye atanırsa yetkisi yeniden giriş gerekmeden yeni şubeye geçer.
@@ -23,8 +23,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -36,16 +38,20 @@ import com.otobusbileti.backend.dto.GiseDtolari.Siparis;
 import com.otobusbileti.backend.dto.GiseDtolari.SiparisBileti;
 import com.otobusbileti.backend.dto.GiseDtolari.Sube;
 import com.otobusbileti.backend.dto.IptalSonucu;
+import com.otobusbileti.backend.dto.SatinAlmaRequest;
+import com.otobusbileti.backend.dto.SatinAlmaResponse;
 
 @Service
 public class GiseService {
 
     private final JdbcTemplate jdbcTemplate;
     private final IptalService iptalService;
+    private final SatinAlmaService satinAlmaService;
 
-    public GiseService(JdbcTemplate jdbcTemplate, IptalService iptalService) {
+    public GiseService(JdbcTemplate jdbcTemplate, IptalService iptalService, SatinAlmaService satinAlmaService) {
         this.jdbcTemplate = jdbcTemplate;
         this.iptalService = iptalService;
+        this.satinAlmaService = satinAlmaService;
     }
 
     public Sube subesi(Integer gorevliId) {
@@ -62,6 +68,32 @@ public class GiseService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Gişe görevlisi kaydınız bulunamadı");
         }
         return sonuc.get(0);
+    }
+
+    // ------------------------------------------------------------ Gişeden satış
+
+    public SatinAlmaResponse biletSat(Integer gorevliId, SatinAlmaRequest request) {
+        Sube sube = subesi(gorevliId);
+        return satinAlmaService.gisedenBiletSatinAl(sube.subeId(), request);
+    }
+
+    public Map<String, Object> uyeBul(String tc) {
+        if (tc == null || !tc.trim().matches("^[0-9]{11}$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Geçerli 11 haneli T.C. Kimlik Numarası giriniz.");
+        }
+        try {
+            return jdbcTemplate.queryForMap(
+                    """
+                    SELECT k.kullanici_id AS musteri_id, k.ad_soyad, k.tc_kimlik_no, k.cinsiyet, k.telefon, k.eposta
+                    FROM musteri m
+                    JOIN kullanici k ON k.kullanici_id = m.kullanici_id
+                    WHERE k.tc_kimlik_no = ? AND k.aktif = TRUE
+                    """,
+                    tc.trim()
+            );
+        } catch (EmptyResultDataAccessException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Bu T.C. Kimlik Numarasına kayıtlı üye bulunamadı. Misafir yolcu olarak devam edebilirsiniz.");
+        }
     }
 
     // ------------------------------------------------------------ Sipariş bulma ve iptal

@@ -5,6 +5,7 @@ import { misafirGuard, rolGuard } from './core/auth.guards';
 import { AuthService } from './core/auth.service';
 import { Panel } from './layout/panel';
 import { GiseBiletIptal } from './pages/gise/bilet-iptal/bilet-iptal';
+import { GiseBiletSatis } from './pages/gise/bilet-satis/bilet-satis';
 import { GunlukSatislar } from './pages/gise/gunluk-satislar/gunluk-satislar';
 import { Giris } from './pages/giris/giris';
 import { Kayit } from './pages/kayit/kayit';
@@ -64,7 +65,7 @@ export const routes: Routes = [
     },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'satis' },
-      { path: 'satis', component: Yakinda, data: { baslik: 'Bilet Satışı' } },
+      { path: 'satis', component: GiseBiletSatis },
       { path: 'iptal', component: GiseBiletIptal },
       { path: 'gunluk-satislar', component: GunlukSatislar },
       { path: 'profil', component: Profil },
