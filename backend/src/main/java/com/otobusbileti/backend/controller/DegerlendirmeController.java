@@ -1,5 +1,6 @@
 package com.otobusbileti.backend.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -21,6 +22,7 @@ import jakarta.validation.Valid;
 PUT hem ilk kaydı hem güncellemeyi yapar (bir müşteri bir sefere tek değerlendirme).*/
 @RestController
 @RequestMapping("/api/musteri/degerlendirmeler")
+@PreAuthorize("hasRole('MUSTERI')")
 public class DegerlendirmeController {
 
     private final DegerlendirmeService degerlendirmeService;

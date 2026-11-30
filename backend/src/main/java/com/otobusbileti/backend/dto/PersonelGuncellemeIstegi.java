@@ -38,7 +38,7 @@ public record PersonelGuncellemeIstegi(
 
         Integer subeId,
 
-        @Min(value = 1, message = "Yetki seviyesi 1-3 arasında olmalı")
-        @Max(value = 3, message = "Yetki seviyesi 1-3 arasında olmalı")
+        @Min(value = 1, message = "Yetki seviyesi 1 (şube yöneticisi) ya da 2 (genel yönetici) olmalı")
+        @Max(value = 2, message = "Yetki seviyesi 1 (şube yöneticisi) ya da 2 (genel yönetici) olmalı")
         Integer yetkiSeviyesi
 ) {}

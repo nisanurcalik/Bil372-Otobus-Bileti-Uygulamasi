@@ -15,7 +15,12 @@ Sicil no: "P" + 4 haneli kullanici_id (seed data'daki P0001…P0046 biçimi). ku
 olduğu için sicil no da tekildir; 9999'dan büyük id'lerde hane sayısı artar, kesilmez.
 
 Şifre: sofor/muavin sisteme giriş yapamaz (AuthService rol üretmez) ama sifre_hash NOT NULL olduğu
-için rastgele bir değerin hash'i yazılır; bu değer hiçbir yerde saklanmaz, yani kullanılamaz.*/
+için rastgele bir değerin hash'i yazılır; bu değer hiçbir yerde saklanmaz, yani kullanılamaz.
+
+Yetki seviyesi: 1 = şube yöneticisi, 2 = genel yönetici. Yönetici hesabı üzerindeki her işlem (ekleme,
+güncelleme, şifre sıfırlama, silme) yalnızca hedef seviye işlemi yapanınkinden düşükse yapılır: genel yönetici
+şube yöneticilerini yönetir, şube yöneticisi hiçbir yönetici hesabına dokunamaz, kimse kendisine eşit ya da
+yüksek seviyede hesap oluşturamaz. Seviye token'dan değil her istekte veritabanından okunur.*/
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -82,9 +87,12 @@ public class PersonelService {
     // ---------------------------------------------------------------- Ekleme
 
     @Transactional
-    public PersonelResponse personelEkle(PersonelIstegi istek) {
+    public PersonelResponse personelEkle(PersonelIstegi istek, Integer islemiYapanId) {
         String tip = istek.personelTipi();
         tipeOzelAlanlariDogrula(tip, istek.ehliyetSinifi(), istek.srcBelgeNo(), istek.subeId(), istek.yetkiSeviyesi());
+        if (tip.equals("YONETICI")) {
+            seviyeKontrolu(islemiYapanId, istek.yetkiSeviyesi());
+        }
 
         boolean girisYapabilir = tip.equals("GISE_GOREVLISI") || tip.equals("YONETICI");
         String sifre;
@@ -138,7 +146,11 @@ public class PersonelService {
     // ------------------------------------------------------------ Güncelleme
 
     @Transactional
-    public PersonelResponse personelGuncelle(Integer id, PersonelGuncellemeIstegi istek) {
+    public PersonelResponse personelGuncelle(Integer id, PersonelGuncellemeIstegi istek, Integer islemiYapanId) {
+        if (id.equals(islemiYapanId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Kendi bilgilerinizi Profil sayfasından güncelleyebilirsiniz");
+        }
         // Satır kilitlenir: aynı personel aynı anda silinirse/güncellenirse ikinci işlem bekler
         List<String> tipler = jdbcTemplate.queryForList(
                 "SELECT personel_tipi FROM personel WHERE kullanici_id = ? FOR UPDATE", String.class, id);
@@ -147,6 +159,10 @@ public class PersonelService {
         }
         String tip = tipler.get(0);
         tipeOzelAlanlariDogrula(tip, istek.ehliyetSinifi(), istek.srcBelgeNo(), istek.subeId(), istek.yetkiSeviyesi());
+        if (tip.equals("YONETICI")) {
+            seviyeKontrolu(islemiYapanId, mevcutSeviye(id));        // hedef hesaba dokunabilir mi
+            seviyeKontrolu(islemiYapanId, istek.yetkiSeviyesi());   // verilen seviye kendisinden düşük mü
+        }
 
         jdbcTemplate.update("UPDATE kullanici SET ad = ?, soyad = ?, telefon = ? WHERE kullanici_id = ?",
                 istek.ad().trim(), istek.soyad().trim(), bosIseNull(istek.telefon()), id);
@@ -186,6 +202,9 @@ public class PersonelService {
         if (!tipler.get(0).equals("GISE_GOREVLISI") && !tipler.get(0).equals("YONETICI")) {
             hata("Şoför ve muavin sisteme giriş yapmadığı için şifreleri yoktur");
         }
+        if (tipler.get(0).equals("YONETICI")) {
+            seviyeKontrolu(islemiYapanId, mevcutSeviye(id));
+        }
         jdbcTemplate.update("UPDATE kullanici SET sifre_hash = ? WHERE kullanici_id = ?",
                 passwordEncoder.encode(yeniSifre), id);
     }
@@ -198,6 +217,10 @@ public class PersonelService {
     public void personelSil(Integer id, Integer islemiYapanId) {
         if (id.equals(islemiYapanId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Kendi hesabınızı silemezsiniz");
+        }
+        Integer hedefSeviye = mevcutSeviye(id);
+        if (hedefSeviye != null) {
+            seviyeKontrolu(islemiYapanId, hedefSeviye);
         }
         try {
             // Yalnızca personel silinir; bu endpoint'ten müşteri hesabı silinemez
@@ -245,9 +268,32 @@ public class PersonelService {
             }
             case "YONETICI" -> {
                 if (yetkiSeviyesi == null) hata("Yönetici için yetki seviyesi seçilmeli");
+                if (yetkiSeviyesi != 1 && yetkiSeviyesi != 2) {
+                    hata("Yetki seviyesi 1 (şube yöneticisi) ya da 2 (genel yönetici) olmalı");
+                }
             }
             default -> { /* MUAVIN: tipe özel alan yok */ }
         }
+    }
+
+    /*Yönetici hesabı üzerinde işlem: hedef seviye, işlemi yapanın seviyesinden düşük olmalı.
+    Eşit seviye de reddedilir; aynı seviyedeki iki yönetici birbirini sistemden çıkaramasın.*/
+    private void seviyeKontrolu(Integer islemiYapanId, int hedefSeviye) {
+        Integer kendiSeviyesi = mevcutSeviye(islemiYapanId);
+        if (kendiSeviyesi == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Yönetici kaydınız bulunamadı");
+        }
+        if (hedefSeviye >= kendiSeviyesi) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Yetki seviyeniz yeterli değil: yalnızca kendinizden düşük seviyedeki yöneticiler üzerinde işlem yapabilirsiniz");
+        }
+    }
+
+    // Yönetici değilse null
+    private Integer mevcutSeviye(Integer kullaniciId) {
+        List<Integer> seviye = jdbcTemplate.queryForList(
+                "SELECT yetki_seviyesi FROM yonetici WHERE kullanici_id = ?", Integer.class, kullaniciId);
+        return seviye.isEmpty() ? null : seviye.get(0);
     }
 
     // Şube FK'si ihlal edilirse (şube yok / silinmiş) anlaşılır mesaj döner

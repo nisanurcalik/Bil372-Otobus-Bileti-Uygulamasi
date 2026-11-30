@@ -3,6 +3,7 @@ package com.otobusbileti.backend.controller;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +29,7 @@ import jakarta.validation.Valid;
 Müşterinin sefer araması ayrıdır: /api/seferler (SeferController).*/
 @RestController
 @RequestMapping("/api/yonetici")
+@PreAuthorize("hasRole('YONETICI')")
 public class SeferYonetimController {
 
     private final SeferYonetimService seferYonetimService;

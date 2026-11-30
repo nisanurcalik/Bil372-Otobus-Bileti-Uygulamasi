@@ -104,7 +104,7 @@ class GiseVeRaporTest {
         Integer s = sefer("10 days");
         Integer siparisId = giseSatisi(s, "NAKIT", 1, 2);
 
-        Siparis sp = giseService.biletleSiparisBul(ilkBilet(siparisId));
+        Siparis sp = giseService.biletleSiparisBul(gorevli, ilkBilet(siparisId));
 
         assertEquals(siparisId, sp.siparisId());
         assertEquals(2, sp.biletler().size());
@@ -118,16 +118,16 @@ class GiseVeRaporTest {
         Integer s = sefer("10 days");
         Integer siparisId = giseSatisi(s, "NAKIT", 3, 4);
 
-        IptalSonucu sonuc = giseService.iptalEt(siparisId);
+        IptalSonucu sonuc = giseService.iptalEt(gorevli, siparisId);
 
         assertEquals(2, sonuc.iptalEdilenBilet());
         assertEquals(0, new BigDecimal("800").compareTo(sonuc.iadeTutari()));
-        Siparis sp = giseService.siparisBul(siparisId);
+        Siparis sp = giseService.siparisBul(gorevli, siparisId);
         assertEquals("IPTAL", sp.siparisDurumu());
         assertEquals("IADE_EDILDI", sp.odemeDurumu());
         assertFalse(sp.iptalEdilebilir());
 
-        ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> giseService.iptalEt(siparisId));
+        ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> giseService.iptalEt(gorevli, siparisId));
         assertEquals(HttpStatus.CONFLICT.value(), e.getStatusCode().value());
     }
 
@@ -136,14 +136,14 @@ class GiseVeRaporTest {
         Integer yakin = sefer("1 hour");
         Integer siparisId = giseSatisi(yakin, "NAKIT", 5);
 
-        ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> giseService.iptalEt(siparisId));
+        ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> giseService.iptalEt(gorevli, siparisId));
         assertEquals(HttpStatus.CONFLICT.value(), e.getStatusCode().value());
     }
 
     @Test
     void olmayanSiparis_bulunamaz() {
         ResponseStatusException e = assertThrows(ResponseStatusException.class,
-                () -> giseService.siparisBul(Integer.MAX_VALUE));
+                () -> giseService.siparisBul(gorevli, Integer.MAX_VALUE));
         assertEquals(HttpStatus.NOT_FOUND.value(), e.getStatusCode().value());
     }
 
@@ -157,7 +157,7 @@ class GiseVeRaporTest {
         giseSatisi(s, "NAKIT", 6, 7);                         // +800 nakit
         giseSatisi(s, "KREDI_KARTI", 8);                      // +400 kart
         Integer iptal = giseSatisi(s, "NAKIT", 9);            // iptal edilecek
-        giseService.iptalEt(iptal);
+        giseService.iptalEt(gorevli, iptal);
 
         GunlukSatis sonra = giseService.gunlukSatislar(gorevli, null);
 
@@ -181,7 +181,7 @@ class GiseVeRaporTest {
     void dolulukRaporu_satilanVeToplamKoltuktanHesaplanir() {
         Integer s = sefer("10 days");
         giseSatisi(s, "NAKIT", 10, 11, 12);
-        giseService.iptalEt(giseSatisi(s, "NAKIT", 13)); // iptal edilen sayılmaz
+        giseService.iptalEt(gorevli, giseSatisi(s, "NAKIT", 13)); // iptal edilen sayılmaz
 
         LocalDate gun = jdbc.queryForObject("SELECT kalkis_zamani::date FROM sefer WHERE sefer_id = ?", LocalDate.class, s);
         SeferDoluluk d = raporService.seferDoluluk(gun, gun, 1).stream()

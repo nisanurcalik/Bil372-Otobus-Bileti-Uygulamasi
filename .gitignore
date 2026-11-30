@@ -25,3 +25,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Yerel notlar (repoya girmez)
+docs/

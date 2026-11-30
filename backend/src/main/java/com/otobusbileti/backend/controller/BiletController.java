@@ -2,6 +2,7 @@ package com.otobusbileti.backend.controller;
 
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -25,6 +26,7 @@ import com.otobusbileti.backend.service.BiletService;
 istekten alınmaz. Böylece kimse başkasının biletini numarasıyla isteyemez.*/
 @RestController
 @RequestMapping("/api/musteri/biletler")
+@PreAuthorize("hasRole('MUSTERI')")
 public class BiletController {
 
     private final BiletService biletService;
