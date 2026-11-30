@@ -84,10 +84,19 @@ public class GiseService {
         try {
             return jdbcTemplate.queryForMap(
                     """
-                    SELECT k.kullanici_id AS musteri_id, k.ad_soyad, k.tc_kimlik_no, k.cinsiyet, k.telefon, k.eposta
+                    SELECT k.kullanici_id AS musteri_id,
+                           (k.ad || ' ' || k.soyad) AS ad_soyad,
+                           b.yolcu_tc AS tc_kimlik_no,
+                           b.cinsiyet,
+                           k.telefon,
+                           k.eposta
                     FROM musteri m
                     JOIN kullanici k ON k.kullanici_id = m.kullanici_id
-                    WHERE k.tc_kimlik_no = ? AND k.aktif = TRUE
+                    JOIN siparis s ON s.musteri_id = m.kullanici_id
+                    JOIN bilet b ON b.siparis_id = s.siparis_id
+                    WHERE b.yolcu_tc = ?
+                    ORDER BY b.bilet_id DESC
+                    LIMIT 1
                     """,
                     tc.trim()
             );

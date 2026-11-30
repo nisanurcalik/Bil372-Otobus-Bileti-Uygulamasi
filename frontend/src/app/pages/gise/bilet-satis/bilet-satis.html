@@ -9,13 +9,14 @@
   </header>
 
   <!-- Yolcu Tipi (Misafir / Kayıtlı Üye) ve Seyahat Tipi Seçimi -->
-  <div class="search-card" style="margin-bottom: 14px; flex-wrap: wrap;">
-    <div class="form-group">
+  <div class="search-card" style="margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px;">
+    <div class="form-group" style="flex: 0 0 auto;">
       <label>Yolcu Tipi</label>
       <div style="display: flex; gap: 8px;">
         <button
           type="button"
           class="btn-select"
+          style="white-space: nowrap;"
           [class.active]="yolcuTipi() === 'MISAFIR'"
           (click)="yolcuTipiDegistir('MISAFIR')">
           Misafir Yolcu
@@ -23,6 +24,7 @@
         <button
           type="button"
           class="btn-select"
+          style="white-space: nowrap;"
           [class.active]="yolcuTipi() === 'UYE'"
           (click)="yolcuTipiDegistir('UYE')">
           Kayıtlı Üye
@@ -31,18 +33,20 @@
     </div>
 
     @if (yolcuTipi() === 'UYE') {
-      <div class="form-group">
+      <div class="form-group" style="flex: 1 1 280px; min-width: 260px;">
         <label>Üye T.C. Kimlik No</label>
-        <div style="display: flex; gap: 8px;">
+        <div style="display: flex; gap: 8px; align-items: stretch;">
           <input
             type="text"
             maxlength="11"
             placeholder="11 haneli T.C. No"
+            style="flex: 1 1 auto; min-width: 140px;"
             [ngModel]="uyeAramaTc()"
             (ngModelChange)="uyeAramaTc.set($event)">
           <button
             type="button"
             class="btn-search"
+            style="flex: 0 0 auto; white-space: nowrap; padding: 0 18px;"
             [disabled]="uyeAraniyor()"
             (click)="uyeSorgula()">
             {{ uyeAraniyor() ? 'Aranıyor...' : 'Üye Bul' }}
@@ -61,12 +65,13 @@
       </div>
     }
 
-    <div class="form-group">
+    <div class="form-group" style="flex: 0 0 auto;">
       <label>Seyahat Tipi</label>
       <div style="display: flex; gap: 8px;">
         <button
           type="button"
           class="btn-select"
+          style="white-space: nowrap;"
           [class.active]="seyahatTipi() === 'TEK_YON'"
           (click)="seyahatTipiDegistir('TEK_YON')">
           Tek Yön
@@ -74,6 +79,7 @@
         <button
           type="button"
           class="btn-select"
+          style="white-space: nowrap;"
           [class.active]="seyahatTipi() === 'GIDIS_DONUS'"
           (click)="seyahatTipiDegistir('GIDIS_DONUS')">
           Gidiş - Dönüş
