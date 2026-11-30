@@ -1,5 +1,6 @@
 package com.otobusbileti.backend.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -18,6 +19,7 @@ import com.otobusbileti.backend.service.SatinAlmaService;
 istekten alınmaz. Böylece kimse başkası adına sipariş oluşturamaz.*/
 @RestController
 @RequestMapping("/api/musteri")
+@PreAuthorize("hasRole('MUSTERI')")
 public class SatinAlmaController {
 
     private final SatinAlmaService satinAlmaService;

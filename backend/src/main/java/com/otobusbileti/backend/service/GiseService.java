@@ -2,12 +2,15 @@ package com.otobusbileti.backend.service;
 
 /*Gişe görevlisi: bilet/sipariş numarasıyla sipariş bulma, gişeden iptal ve şubenin günlük satış listesi.
 
-Şube: görevlinin şubesi istekten değil token'dan (kullanici_id → gise_gorevlisi.sube_id) bulunur.
+Şube: görevlinin şubesi istekten değil, her istekte token'daki kullanıcıdan (kullanici_id → gise_gorevlisi.sube_id)
+bulunur. Görevli başka şubeye atanırsa yetkisi yeniden giriş gerekmeden yeni şubeye geçer.
+
+Şube kısıtı: görevli yalnızca biletleri kendi şubesinde satılmış (bilet.sube_id) siparişleri görür ve iptal eder.
+Online siparişler gişede iptal edilmez (müşteri kendisi iptal eder). Başka şubenin ya da online siparişin
+var olduğu da belli edilmez: "bulunamadı" (404) döner.
 
 İptal: müşterinin online iptaliyle aynı kurallar (IptalService): sipariş komple iptal edilir, süre kuralı geçerlidir,
-ödeme IADE_EDILDI olur. Gişe, kendi şubesinde satılmamış (online ya da başka şube) siparişleri de iptal edebilir;
-yolcu bileti hangi kanaldan aldıysa alsın en yakın gişeye başvurabilir. Ekranda TC maskelidir, görevli yolcunun
-kimliğini karşıdan kontrol eder.
+ödeme IADE_EDILDI olur. Ekranda TC maskelidir, görevli yolcunun kimliğini karşıdan kontrol eder.
 
 Günlük satış listesi: şubede o gün (sipariş tarihi, Türkiye saati) satılan biletler; iptal edilenler de listelenir
 ama ciroya katılmaz.*/
@@ -63,7 +66,37 @@ public class GiseService {
 
     // ------------------------------------------------------------ Sipariş bulma ve iptal
 
-    public Siparis siparisBul(Integer siparisId) {
+    public Siparis siparisBul(Integer gorevliId, Integer siparisId) {
+        subeKontrolu(gorevliId, siparisId);
+        return siparisGetir(siparisId);
+    }
+
+    public Siparis biletleSiparisBul(Integer gorevliId, Integer biletId) {
+        List<Integer> siparis = jdbcTemplate.queryForList(
+                "SELECT siparis_id FROM bilet WHERE bilet_id = ? AND sube_id = ?",
+                Integer.class, biletId, subesi(gorevliId).subeId());
+        if (siparis.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Şubenizde satılmış böyle bir bilet bulunamadı");
+        }
+        return siparisGetir(siparis.get(0));
+    }
+
+    public IptalSonucu iptalEt(Integer gorevliId, Integer siparisId) {
+        subeKontrolu(gorevliId, siparisId);
+        return iptalService.siparisIptal(siparisId, null);
+    }
+
+    // Sipariş görevlinin güncel şubesinde satılmamışsa (online ya da başka şube) yokmuş gibi davranılır
+    private void subeKontrolu(Integer gorevliId, Integer siparisId) {
+        Boolean subeninSiparisi = jdbcTemplate.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM bilet WHERE siparis_id = ? AND sube_id = ?)",
+                Boolean.class, siparisId, subesi(gorevliId).subeId());
+        if (!Boolean.TRUE.equals(subeninSiparisi)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Şubenizde satılmış böyle bir sipariş bulunamadı");
+        }
+    }
+
+    private Siparis siparisGetir(Integer siparisId) {
         List<SiparisBileti> biletler = jdbcTemplate.query("""
                 SELECT * FROM v_bilet_detay WHERE siparis_id = ? ORDER BY kalkis_zamani, koltuk_no
                 """, (rs, i) -> new SiparisBileti(
@@ -113,19 +146,6 @@ public class GiseService {
                         rs.getBoolean("iptal_edilebilir"),
                         biletler),
                 saat, saat, siparisId);
-    }
-
-    public Siparis biletleSiparisBul(Integer biletId) {
-        List<Integer> siparis = jdbcTemplate.queryForList(
-                "SELECT siparis_id FROM bilet WHERE bilet_id = ?", Integer.class, biletId);
-        if (siparis.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Bilet bulunamadı");
-        }
-        return siparisBul(siparis.get(0));
-    }
-
-    public IptalSonucu iptalEt(Integer siparisId) {
-        return iptalService.siparisIptal(siparisId, null);
     }
 
     // ------------------------------------------------------------ Günlük satışlar

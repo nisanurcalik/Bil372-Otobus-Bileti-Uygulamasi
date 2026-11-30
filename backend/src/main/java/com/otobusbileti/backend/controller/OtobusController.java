@@ -2,6 +2,7 @@ package com.otobusbileti.backend.controller;
 
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +23,7 @@ import jakarta.validation.Valid;
 /*Otobüs yönetimi (yalnızca YONETICI). Otobüs eklenince koltukları otomatik oluşturulur.*/
 @RestController
 @RequestMapping("/api/yonetici/otobusler")
+@PreAuthorize("hasRole('YONETICI')")
 public class OtobusController {
 
     private final OtobusService otobusService;

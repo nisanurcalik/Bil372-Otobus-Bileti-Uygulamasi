@@ -23,7 +23,11 @@ function bugun(): string {
 /*Yönetici: personel kaydı (şoför, muavin, gişe görevlisi, yönetici).
 Formdaki tipe özel alanlar seçilen tipe göre değişir. Düzenlemede e-posta ve tip kilitlidir.
 Şifre yalnızca sisteme giriş yapabilen tipler (gişe görevlisi, yönetici) için, yalnızca eklemede istenir.
-Sicil no backend'de otomatik verilir. Seferi olan personel silinemez (backend 409 döner).*/
+Sicil no backend'de otomatik verilir. Seferi olan personel silinemez (backend 409 döner).
+
+Yetki seviyesi (1 şube yöneticisi, 2 genel yönetici): yönetici hesapları yalnızca daha yüksek seviyedeki yönetici
+tarafından eklenir/düzenlenir/silinir; yetkinin yetmediği satırlarda butonlar gösterilmez. Asıl kontrol backend'de
+(PersonelService), buradaki yalnızca arayüz kolaylığı. Kendi kaydı Profil sayfasından düzenlenir.*/
 @Component({
   selector: 'app-personel',
   imports: [FormsModule],
@@ -58,6 +62,18 @@ export class PersonelYonetimi {
   duzenlenen = signal<PersonelKaydi | null>(null);
   readonly benimId = computed(() => this.auth.kullanici()?.kullaniciId ?? null);
 
+  protected readonly seviyeAdi: Record<number, string> = { 1: 'Şube yöneticisi', 2: 'Genel yönetici' };
+  // Kendi seviyem personel listesindeki kendi kaydımdan okunur (liste yüklenene kadar 0)
+  readonly benimSeviyem = computed(
+    () => this.personeller().find((p) => p.kullaniciId === this.benimId())?.yetkiSeviyesi ?? 0,
+  );
+  // Yeni/düzenlenen yöneticiye verilebilecek seviyeler: kendi seviyemden düşük olanlar
+  readonly verilebilecekSeviyeler = computed(() => [1, 2].filter((s) => s < this.benimSeviyem()));
+  // Yönetici ekleyemeyen (şube yöneticisi) formda yönetici tipini görmez
+  readonly eklenebilirTipler = computed(() =>
+    this.verilebilecekSeviyeler().length > 0 ? this.tipler : this.tipler.filter((t) => t !== 'YONETICI'),
+  );
+
   // Form alanları
   personelTipi: PersonelTipi | null = null;
   ad = '';
@@ -80,8 +96,14 @@ export class PersonelYonetimi {
     this.yukle();
   }
 
+  // Düzenle / şifre sıfırla / sil: kendi kaydım değil ve yöneticiyse seviyesi benimkinden düşük
+  yonetilebilir(p: PersonelKaydi): boolean {
+    if (p.kullaniciId === this.benimId()) return false;
+    return p.personelTipi !== 'YONETICI' || (p.yetkiSeviyesi ?? 0) < this.benimSeviyem();
+  }
+
   sifreSifirlanabilir(p: PersonelKaydi): boolean {
-    return (p.personelTipi === 'GISE_GOREVLISI' || p.personelTipi === 'YONETICI') && p.kullaniciId !== this.benimId();
+    return (p.personelTipi === 'GISE_GOREVLISI' || p.personelTipi === 'YONETICI') && this.yonetilebilir(p);
   }
 
   sifirlamayiAc(p: PersonelKaydi) {
@@ -144,7 +166,7 @@ export class PersonelYonetimi {
       case 'GISE_GOREVLISI':
         return p.subeAdi ?? '';
       case 'YONETICI':
-        return `Yetki seviyesi ${p.yetkiSeviyesi}`;
+        return this.seviyeAdi[p.yetkiSeviyesi ?? 0] ?? `Yetki seviyesi ${p.yetkiSeviyesi}`;
       default:
         return '';
     }

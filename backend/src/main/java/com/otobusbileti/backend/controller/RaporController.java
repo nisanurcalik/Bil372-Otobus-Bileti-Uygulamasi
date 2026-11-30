@@ -3,6 +3,7 @@ package com.otobusbileti.backend.controller;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import com.otobusbileti.backend.service.RaporService;
 /*Yönetici raporları (kapsam 29–33). /api/yonetici/** yalnızca YONETICI rolüne açıktır (SecurityConfig).*/
 @RestController
 @RequestMapping("/api/yonetici/raporlar")
+@PreAuthorize("hasRole('YONETICI')")
 public class RaporController {
 
     private final RaporService raporService;

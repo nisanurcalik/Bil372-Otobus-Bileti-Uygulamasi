@@ -2,6 +2,7 @@ package com.otobusbileti.backend.controller;
 
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -27,6 +28,7 @@ import jakarta.validation.Valid;
 /*Personel kaydı. /api/yonetici/** yalnızca YONETICI rolüne açıktır (SecurityConfig).*/
 @RestController
 @RequestMapping("/api/yonetici/personel")
+@PreAuthorize("hasRole('YONETICI')")
 public class PersonelController {
 
     private final PersonelService personelService;
@@ -43,14 +45,15 @@ public class PersonelController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PersonelResponse personelEkle(@Valid @RequestBody PersonelIstegi istek) {
-        return personelService.personelEkle(istek);
+    public PersonelResponse personelEkle(@Valid @RequestBody PersonelIstegi istek, @AuthenticationPrincipal Jwt jwt) {
+        return personelService.personelEkle(istek, Integer.valueOf(jwt.getSubject()));
     }
 
+    // Yönetici hesaplarında yetki seviyesi kuralı geçerli (PersonelService)
     @PutMapping("/{id}")
     public PersonelResponse personelGuncelle(@PathVariable Integer id,
-            @Valid @RequestBody PersonelGuncellemeIstegi istek) {
-        return personelService.personelGuncelle(id, istek);
+            @Valid @RequestBody PersonelGuncellemeIstegi istek, @AuthenticationPrincipal Jwt jwt) {
+        return personelService.personelGuncelle(id, istek, Integer.valueOf(jwt.getSubject()));
     }
 
     // Gişe görevlisi / yönetici için; yönetici kendi şifresini Profil'den değiştirir

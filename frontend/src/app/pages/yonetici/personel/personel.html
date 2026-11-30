@@ -24,7 +24,7 @@
       Personel tipi
       <select name="personelTipi" [(ngModel)]="personelTipi" required [disabled]="duzenlenen() !== null">
         <option [ngValue]="null" disabled>Tip seçin</option>
-        @for (t of tipler; track t) {
+        @for (t of eklenebilirTipler(); track t) {
           <option [ngValue]="t">{{ tipAdi[t] }}</option>
         }
       </select>
@@ -83,8 +83,8 @@
         <label class="dar">
           Yetki seviyesi
           <select name="yetkiSeviyesi" [(ngModel)]="yetkiSeviyesi" required>
-            @for (y of [1, 2, 3]; track y) {
-              <option [ngValue]="y">{{ y }}</option>
+            @for (y of verilebilecekSeviyeler(); track y) {
+              <option [ngValue]="y">{{ seviyeAdi[y] }}</option>
             }
           </select>
         </label>
@@ -178,13 +178,19 @@
             <td>{{ tarihYazisi(p.iseGirisTarihi) }}</td>
             <td class="islem">
               <span class="islem-butonlari">
-                <button class="btn-satir" (click)="duzenle(p)">Düzenle</button>
+                @if (yonetilebilir(p)) {
+                  <button class="btn-satir" (click)="duzenle(p)">Düzenle</button>
+                }
                 @if (sifreSifirlanabilir(p)) {
                   <button class="btn-satir" [class.secili]="sifirlanan()?.kullaniciId === p.kullaniciId"
                           (click)="sifirlamayiAc(p)">Şifre sıfırla</button>
                 }
-                @if (p.kullaniciId !== benimId()) {
+                @if (yonetilebilir(p)) {
                   <button class="btn-satir sil" (click)="sil(p)">Sil</button>
+                } @else if (p.kullaniciId === benimId()) {
+                  <span class="soluk">Siz · Profil'den düzenleyin</span>
+                } @else {
+                  <span class="soluk">Yetkiniz yok</span>
                 }
               </span>
             </td>

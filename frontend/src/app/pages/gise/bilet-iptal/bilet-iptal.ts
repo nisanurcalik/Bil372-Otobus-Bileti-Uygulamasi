@@ -12,7 +12,8 @@ type AramaTipi = 'bilet' | 'siparis';
 
 /*Gişe: bilet ya da sipariş numarasıyla bilet iptali.
 İptal sipariş bazındadır (gidiş-dönüşte iki ayak, çok koltukta bütün koltuklar birlikte); süre kuralı backend'de
-uygulanır. Online ya da başka şubede satılmış siparişler de iptal edilebilir. Yolcu TC'si maskeli gösterilir;
+uygulanır. Yalnızca görevlinin şubesinde satılmış siparişler bulunur (Hafta 6 şube kısıtı); online ya da başka
+şubenin siparişi için backend 404 döner. Yolcu TC'si maskeli gösterilir;
 görevli kimliği karşıdan kontrol eder. Ödeme için iade kaydı tutulur, gerçek iade yapılmaz.*/
 @Component({
   selector: 'app-gise-bilet-iptal',

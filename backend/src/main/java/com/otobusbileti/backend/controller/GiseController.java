@@ -2,6 +2,7 @@ package com.otobusbileti.backend.controller;
 
 import java.time.LocalDate;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -22,6 +23,7 @@ import com.otobusbileti.backend.service.GiseService;
 /api/gise/** yalnızca GISE_GOREVLISI rolüne açıktır (SecurityConfig); şube token'daki kullanıcıdan bulunur.*/
 @RestController
 @RequestMapping("/api/gise")
+@PreAuthorize("hasRole('GISE_GOREVLISI')")
 public class GiseController {
 
     private final GiseService giseService;
@@ -36,19 +38,20 @@ public class GiseController {
     }
 
     // İptal ekranı: sipariş numarasıyla ya da bilet numarasıyla arama
+    // Yalnızca görevlinin şubesinde satılmış siparişler (GiseService)
     @GetMapping("/siparisler/{siparisId}")
-    public Siparis siparis(@PathVariable Integer siparisId) {
-        return giseService.siparisBul(siparisId);
+    public Siparis siparis(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer siparisId) {
+        return giseService.siparisBul(gorevliId(jwt), siparisId);
     }
 
     @GetMapping("/biletler/{biletId}/siparis")
-    public Siparis biletinSiparisi(@PathVariable Integer biletId) {
-        return giseService.biletleSiparisBul(biletId);
+    public Siparis biletinSiparisi(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer biletId) {
+        return giseService.biletleSiparisBul(gorevliId(jwt), biletId);
     }
 
     @PostMapping("/siparisler/{siparisId}/iptal")
-    public IptalSonucu iptal(@PathVariable Integer siparisId) {
-        return giseService.iptalEt(siparisId);
+    public IptalSonucu iptal(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer siparisId) {
+        return giseService.iptalEt(gorevliId(jwt), siparisId);
     }
 
     // tarih verilmezse bugün (Türkiye saati)
