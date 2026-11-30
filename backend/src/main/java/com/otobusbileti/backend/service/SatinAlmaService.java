@@ -34,9 +34,12 @@ public class SatinAlmaService {
      * Sipariş, Bilet(ler) ve Ödeme kayıtlarını TEK BİR TRANSACTION içinde oluşturur.
      * Herhangi bir adımda (örneğin ikinci koltuk başka biri tarafından kapılmışsa)
      * hata oluştuğunda Spring @Transactional tüm veritabanı işlemlerini ROLLBACK eder.
+     *
+     * musteriId istek gövdesinden değil çağıran controller'dan gelir: online satışta token'daki müşteri,
+     * gişe satışında (hafta 5) üye yolcunun müşteri id'si ya da üye olmayan yolcu için null.
      */
     @Transactional
-    public SatinAlmaResponse biletSatinAl(SatinAlmaRequest request) {
+    public SatinAlmaResponse biletSatinAl(Integer musteriId, SatinAlmaRequest request) {
         //Temel doğrulamalar
         if (request == null || request.seferId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sefer bilgisi zorunludur.");
@@ -65,7 +68,10 @@ public class SatinAlmaService {
         Map<String, Object> seferBilgi;
         try {
             seferBilgi = jdbcTemplate.queryForMap(
-                    "SELECT taban_fiyat, sefer_durumu, otobus_id FROM sefer WHERE sefer_id = ? FOR UPDATE",
+                    """
+                    SELECT taban_fiyat, sefer_durumu, otobus_id, kalkis_zamani <= %s AS kalkti
+                    FROM sefer WHERE sefer_id = ? FOR UPDATE
+                    """.formatted(IptalService.SIMDI),
                     request.seferId()
             );
         } catch (EmptyResultDataAccessException e) {
@@ -75,6 +81,9 @@ public class SatinAlmaService {
         String seferDurumu = (String) seferBilgi.get("sefer_durumu");
         if (!"AKTIF".equals(seferDurumu)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bu sefer satışa kapalıdır.");
+        }
+        if (Boolean.TRUE.equals(seferBilgi.get("kalkti"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kalkış saati geçmiş seferlere bilet satılamaz.");
         }
 
         BigDecimal birimFiyat = (BigDecimal) seferBilgi.get("taban_fiyat");
@@ -89,7 +98,7 @@ public class SatinAlmaService {
                 RETURNING siparis_id
                 """,
                 Integer.class,
-                request.musteriId(),
+                musteriId,
                 Timestamp.valueOf(simdi)
         );
 

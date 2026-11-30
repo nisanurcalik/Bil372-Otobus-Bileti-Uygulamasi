@@ -50,9 +50,10 @@ public class SeferService {
               AND vt.sehir_id = ? 
               AND DATE(s.kalkis_zamani) = ?
               AND s.sefer_durumu = 'AKTIF'
+              AND s.kalkis_zamani > %s
             GROUP BY s.sefer_id, g.guzergah_adi, kt.terminal_adi, vt.terminal_adi, s.kalkis_zamani, s.taban_fiyat, o.model
             ORDER BY s.kalkis_zamani ASC
-        """;
+        """.formatted(IptalService.SIMDI); // kalkışı geçmiş seferler listelenmez (Türkiye saati)
 
         //sorgudaki ? yerine parametreleri koyup ve gelen her satırı SeferAramaResponse objesine dönüştürcek
         return jdbcTemplate.query(sql, (rs, rowNum) -> new SeferAramaResponse(

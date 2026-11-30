@@ -67,7 +67,9 @@ export class SeferArama {
   sehirler = signal<Sehir[]>([]);
   kalkisSehirId = signal<number | null>(null);
   varisSehirId = signal<number | null>(null);
-  tarih = signal<string>(new Date().toISOString().split('T')[0]);
+  // Bugünün tarihi yerel saate göre (toISOString UTC verir; gece 00-03 arası bir önceki günü gösterirdi)
+  readonly bugun = new Date().toLocaleDateString('en-CA');
+  tarih = signal<string>(this.bugun);
 
   seferler = signal<Sefer[]>([]);
   aramaYapildi = signal<boolean>(false);
@@ -299,7 +301,6 @@ export class SeferArama {
 
     const payload = {
       seferId: sefer.seferId,
-      musteriId: null,
       odemeYontemi: this.odemeYontemi(),
       yolcular: this.yolcular().map(y => ({
         koltukNo: y.koltukNo,
@@ -311,7 +312,7 @@ export class SeferArama {
 
     this.satinAlmaYukleniyor.set(true);
 
-    this.http.post<SatinAlmaResponse>('http://localhost:8080/api/seferler/satin-al', payload).subscribe({
+    this.http.post<SatinAlmaResponse>('http://localhost:8080/api/musteri/satin-al', payload).subscribe({
       next: (yanit) => {
         this.satinAlmaYukleniyor.set(false);
         this.kesilenSiparis.set(yanit);
