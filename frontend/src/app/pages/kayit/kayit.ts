@@ -16,7 +16,7 @@ export class Kayit {
   private auth = inject(AuthService);
   private router = inject(Router);
 
-  bilgi: KayitBilgisi = { ad: '', soyad: '', eposta: '', sifre: '', telefon: '' };
+  bilgi: KayitBilgisi = { ad: '', soyad: '', eposta: '', sifre: '', telefon: '', tcKimlikNo: '', cinsiyet: '' };
   sifreTekrar = '';
   hata = signal<string | null>(null);
   gonderiliyor = signal(false);

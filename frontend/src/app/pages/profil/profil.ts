@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 
 import { hataMesaji } from '../../core/api';
-import { AuthService } from '../../core/auth.service';
+import { AuthService, ProfilBilgisi } from '../../core/auth.service';
 
 /*Profil: üç modülde (müşteri, gişe, yönetici) ortak sayfa.
 Ad, soyad, telefon güncellenir; e-posta değiştirilemez. Şifre değişikliği mevcut şifreyle doğrulanır.
+Müşteride ayrıca cinsiyet güncellenir; T.C. Kimlik No hesapta yoksa bir kez eklenir, kayıtlıysa maskeli gösterilir ve değiştirilemez.
 Kimlik token'dan alındığı için istekte kullanıcı id'si yoktur.*/
 @Component({
   selector: 'app-profil',
@@ -20,6 +21,8 @@ export class Profil {
   ad = '';
   soyad = '';
   telefon = '';
+  cinsiyet: 'E' | 'K' | '' = '';
+  yeniTc = ''; // yalnızca hesapta TC yoksa doldurulur
   bilgiGonderiliyor = signal(false);
   bilgiHata = signal<string | null>(null);
   bilgiBasari = signal<string | null>(null);
@@ -34,6 +37,8 @@ export class Profil {
 
   constructor() {
     this.bilgileriDoldur();
+    // TC/cinsiyet gibi alanlar oturum açıldıktan sonra eklenmiş olabilir; güncel hali sunucudan alınır
+    this.auth.bilgileriYenile().subscribe({ next: () => this.bilgileriDoldur(), error: () => {} });
   }
 
   bilgileriDoldur() {
@@ -41,13 +46,32 @@ export class Profil {
     this.ad = k?.ad ?? '';
     this.soyad = k?.soyad ?? '';
     this.telefon = k?.telefon ?? '';
+    this.cinsiyet = k?.cinsiyet ?? '';
+    this.yeniTc = '';
+  }
+
+  musteriMi(): boolean {
+    return this.auth.kullanici()?.rol === 'MUSTERI';
+  }
+
+  tcKayitli(): boolean {
+    return !!this.auth.kullanici()?.tcKimlikNo;
   }
 
   bilgileriKaydet() {
     this.bilgiHata.set(null);
     this.bilgiBasari.set(null);
+
+    const istek: ProfilBilgisi = { ad: this.ad, soyad: this.soyad, telefon: this.telefon };
+    if (this.musteriMi()) {
+      istek.cinsiyet = this.cinsiyet;
+      if (!this.tcKayitli() && this.yeniTc.trim()) {
+        istek.tcKimlikNo = this.yeniTc.trim();
+      }
+    }
+
     this.bilgiGonderiliyor.set(true);
-    this.auth.profilGuncelle({ ad: this.ad, soyad: this.soyad, telefon: this.telefon }).subscribe({
+    this.auth.profilGuncelle(istek).subscribe({
       next: () => {
         this.bilgiBasari.set('Bilgileriniz güncellendi');
         this.bilgiGonderiliyor.set(false);

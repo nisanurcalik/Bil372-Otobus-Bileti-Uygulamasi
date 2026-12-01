@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 interface Sehir {
   sehirId: number;
@@ -61,7 +62,7 @@ export interface SatinAlmaResponse {
 @Component({
   selector: 'app-sefer-arama',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './sefer-arama.html',
   styleUrl: './sefer-arama.scss'
 })
@@ -98,6 +99,8 @@ export class SeferArama {
 
   formHataMesaji = signal<string | null>(null);
   bilgiMesaji = signal<string | null>(null);
+  // Arama formu doğrulama hatası (ör. dönüş tarihi gidişten önce); formun altında gösterilir
+  aramaHataMesaji = signal<string | null>(null);
 
   // Ödeme ve Satın Alma Transaction state'leri
   odemeAdimiAcik = signal<boolean>(false);
@@ -108,6 +111,26 @@ export class SeferArama {
   cvv = signal<string>('');
   satinAlmaYukleniyor = signal<boolean>(false);
   kesilenSiparis = signal<SatinAlmaResponse | null>(null);
+  // Satış başarılı ama cevap beklenenden farklıysa (ör. dönüş biletleri kesilmediyse) gösterilir
+  uyariMesaji = signal<string | null>(null);
+
+  // Akış adımı: SECIM (sefer/koltuk/yolcu) -> ODEME -> SONUC
+  adim = computed<'SECIM' | 'ODEME' | 'SONUC'>(() =>
+    this.kesilenSiparis() ? 'SONUC' : this.odemeAdimiAcik() ? 'ODEME' : 'SECIM'
+  );
+
+  toplamTutar = computed(() => {
+    const gs = this.seciliGidisSeferi();
+    const gidis = gs ? this.yolcular().length * gs.tabanFiyat : 0;
+    if (this.seyahatTipi() !== 'GIDIS_DONUS') return gidis;
+    const ds = this.seciliDonusSeferi();
+    return gidis + (ds ? this.donusYolcular().length * ds.tabanFiyat : 0);
+  });
+
+  // Gidiş-dönüşte "Ödemeye Geç" dönüş panelinde olduğu için hata mesajı da orada gösterilir
+  hataGidisPanelinde = computed(() =>
+    this.seyahatTipi() === 'TEK_YON' || this.seciliDonusSeferId() === null
+  );
 
   aktifKoltukDuzeni = computed(() => {
     const liste = this.koltuklar();
@@ -163,48 +186,83 @@ export class SeferArama {
     });
   }
 
+  // Seyahat tipi değişince eski arama sonuçları geçersiz kalır (dönüş seferleri aranmamış olabilir)
   seyahatTipiDegistir(tip: 'TEK_YON' | 'GIDIS_DONUS') {
+    if (this.seyahatTipi() === tip) return;
     this.seyahatTipi.set(tip);
-    this.seciliDonusSeferId.set(null);
-    this.donusKoltuklar.set([]);
-    this.donusYolcular.set([]);
-    this.odemeAdimiAcik.set(false);
-    this.formHataMesaji.set(null);
+    this.aramaHataMesaji.set(null);
+    this.secimleriSifirla();
+    this.aramaSonuclariniSifirla();
   }
 
-  seferAra() {
-    const kalkis = this.kalkisSehirId();
-    const varis = this.varisSehirId();
-    const tarihDegeri = this.tarih();
-
-    if (!kalkis || !varis || !tarihDegeri) {
-      alert('Lütfen kalkış şehri, varış şehri ve tarih seçiniz.');
-      return;
-    }
-
-    if (this.seyahatTipi() === 'GIDIS_DONUS') {
-      if (!this.donusTarihi()) {
-        alert('Lütfen dönüş tarihi seçiniz.');
-        return;
-      }
-      if (this.donusTarihi() < tarihDegeri) {
-        alert('Dönüş tarihi gidiş tarihinden önce olamaz.');
-        return;
-      }
-    }
-
-    this.yukleniyor.set(true);
-    this.aramaYapildi.set(true);
+  // Seçilen seferleri, koltukları, yolcu formlarını ve ödeme adımını temizler
+  private secimleriSifirla() {
     this.seciliSeferId.set(null);
     this.koltuklar.set([]);
     this.yolcular.set([]);
     this.seciliDonusSeferId.set(null);
     this.donusKoltuklar.set([]);
     this.donusYolcular.set([]);
-    this.donusSeferler.set([]);
     this.odemeAdimiAcik.set(false);
-    this.kesilenSiparis.set(null);
     this.formHataMesaji.set(null);
+    this.bilgiMesaji.set(null);
+  }
+
+  private aramaSonuclariniSifirla() {
+    this.seferler.set([]);
+    this.donusSeferler.set([]);
+    this.aramaYapildi.set(false);
+  }
+
+  private kartBilgileriniTemizle() {
+    this.odemeYontemi.set('KREDI_KARTI');
+    this.kartSahibi.set('');
+    this.kartNo.set('');
+    this.sonKullanma.set('');
+    this.cvv.set('');
+  }
+
+  private sayfaBasinaKaydir() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Sonuç ekranındaki "Yeni Bilet Ara": sayfayı ilk açıldığı haline döndürür
+  yeniAramaBaslat() {
+    this.kesilenSiparis.set(null);
+    this.uyariMesaji.set(null);
+    this.aramaHataMesaji.set(null);
+    this.secimleriSifirla();
+    this.aramaSonuclariniSifirla();
+    this.kartBilgileriniTemizle();
+    this.sayfaBasinaKaydir();
+  }
+
+  seferAra() {
+    const kalkis = this.kalkisSehirId();
+    const varis = this.varisSehirId();
+    const tarihDegeri = this.tarih();
+    this.aramaHataMesaji.set(null);
+
+    if (!kalkis || !varis || !tarihDegeri) {
+      this.aramaHataMesaji.set('Lütfen kalkış şehri, varış şehri ve tarih seçiniz.');
+      return;
+    }
+
+    if (this.seyahatTipi() === 'GIDIS_DONUS') {
+      if (!this.donusTarihi()) {
+        this.aramaHataMesaji.set('Lütfen dönüş tarihi seçiniz.');
+        return;
+      }
+      if (this.donusTarihi() < tarihDegeri) {
+        this.aramaHataMesaji.set('Dönüş tarihi gidiş tarihinden önce olamaz.');
+        return;
+      }
+    }
+
+    this.secimleriSifirla();
+    this.aramaSonuclariniSifirla();
+    this.yukleniyor.set(true);
+    this.aramaYapildi.set(true);
 
     const gidisUrl = `http://localhost:8080/api/seferler/ara?kalkisSehirId=${kalkis}&varisSehirId=${varis}&tarih=${tarihDegeri}`;
 
@@ -263,6 +321,8 @@ export class SeferArama {
     this.http.get<SeferKoltuk[]>(`http://localhost:8080/api/seferler/${seferId}/koltuklar`).subscribe({
       next: (data) => {
         this.koltuklar.set(data);
+        // Bu arada satılmış koltuklar seçimden düşer
+        this.yolcular.update(liste => liste.filter(y => !data.some(k => k.koltukNo === y.koltukNo && k.dolu)));
         this.koltuklarYukleniyor.set(false);
       },
       error: (err) => {
@@ -296,6 +356,7 @@ export class SeferArama {
     this.http.get<SeferKoltuk[]>(`http://localhost:8080/api/seferler/${seferId}/koltuklar`).subscribe({
       next: (data) => {
         this.donusKoltuklar.set(data);
+        this.donusYolcular.update(liste => liste.filter(y => !data.some(k => k.koltukNo === y.koltukNo && k.dolu)));
         this.donusKoltuklarYukleniyor.set(false);
       },
       error: () => this.donusKoltuklarYukleniyor.set(false)
@@ -389,16 +450,6 @@ export class SeferArama {
     );
   }
 
-  toplamTutarHesapla(tabanFiyat: number): number {
-    const gidisTutar = this.yolcular().length * tabanFiyat;
-    if (this.seyahatTipi() === 'GIDIS_DONUS') {
-      const donusSefer = this.seciliDonusSeferi();
-      const donusTutar = donusSefer ? this.donusYolcular().length * donusSefer.tabanFiyat : 0;
-      return gidisTutar + donusTutar;
-    }
-    return gidisTutar;
-  }
-
   private yolcuListesiKontrol(liste: YolcuBilgisi[], etiket: string): string | null {
     if (liste.length === 0) {
       return `${etiket} için lütfen en az bir koltuk seçiniz.`;
@@ -417,9 +468,15 @@ export class SeferArama {
     return null;
   }
 
-  devamEt(sefer: Sefer) {
+  // Yolcu bilgilerini doğrular ve ayrı ödeme ekranına geçer
+  odemeyeGec() {
     this.formHataMesaji.set(null);
     this.bilgiMesaji.set(null);
+
+    if (!this.seciliGidisSeferi()) {
+      this.formHataMesaji.set('Lütfen bir gidiş seferi ve koltuk seçiniz.');
+      return;
+    }
 
     const gidisHata = this.yolcuListesiKontrol(this.yolcular(), 'Gidiş');
     if (gidisHata) {
@@ -441,6 +498,13 @@ export class SeferArama {
     }
 
     this.odemeAdimiAcik.set(true);
+    this.sayfaBasinaKaydir();
+  }
+
+  // Ödeme ekranından koltuk/yolcu seçimine döner; seçimler korunur
+  secimeGeriDon() {
+    this.odemeAdimiAcik.set(false);
+    this.formHataMesaji.set(null);
   }
 
   kartNoGuncelle(deger: string) {
@@ -470,9 +534,17 @@ export class SeferArama {
     this.cvv.set(deger.replace(/\D/g, '').slice(0, 3));
   }
 
- 
-  satinAlmayiTamamla(sefer: Sefer) {
+  // Backend'e tek transaction'lı satın alma isteği atar (Sipariş + Bilet + Ödeme)
+  satinAlmayiTamamla() {
+    if (this.satinAlmaYukleniyor()) return;
     this.formHataMesaji.set(null);
+
+    const sefer = this.seciliGidisSeferi();
+    if (!sefer) {
+      this.secimeGeriDon();
+      this.formHataMesaji.set('Lütfen bir gidiş seferi ve koltuk seçiniz.');
+      return;
+    }
 
     if (this.odemeYontemi() === 'KREDI_KARTI') {
       if (this.kartSahibi().trim().length < 3) {
@@ -522,42 +594,31 @@ export class SeferArama {
     this.http.post<SatinAlmaResponse>('http://localhost:8080/api/musteri/satin-al', payload).subscribe({
       next: (yanit) => {
         this.satinAlmaYukleniyor.set(false);
+
+        // Gidiş-dönüş istendiği halde cevapta dönüş bileti yoksa sessizce "başarılı" demeyelim
+        const donusEksik = gidisDonusMu && !yanit.biletler.some(b => b.yon === 'DONUS');
+
+        // Satış tamamlandı: eski arama/seçim/kart bilgileriyle tekrar işlem yapılamasın
+        this.secimleriSifirla();
+        this.aramaSonuclariniSifirla();
+        this.kartBilgileriniTemizle();
         this.kesilenSiparis.set(yanit);
-        this.odemeAdimiAcik.set(false);
-        const gidisAdet = this.yolcular().length;
-        const donusAdet = this.donusYolcular().length;
-        this.yolcular.set([]);
-        this.donusYolcular.set([]);
-
-        this.koltuklariYukle(sefer.seferId);
-        this.seferler.update(liste =>
-          liste.map(s =>
-            s.seferId === sefer.seferId
-              ? { ...s, bosKoltukSayisi: Math.max(0, s.bosKoltukSayisi - gidisAdet) }
-              : s
-          )
-        );
-
-        if (donusSefer) {
-          this.donusKoltuklariYukle(donusSefer.seferId);
-          this.donusSeferler.update(liste =>
-            liste.map(s =>
-              s.seferId === donusSefer.seferId
-                ? { ...s, bosKoltukSayisi: Math.max(0, s.bosKoltukSayisi - donusAdet) }
-                : s
-            )
-          );
-        }
+        this.uyariMesaji.set(donusEksik
+          ? 'Gidiş-dönüş bilet istendi ancak yalnızca gidiş biletleri kesildi. Lütfen Biletlerim sayfasını kontrol edin ve sistem yöneticisine bildirin.'
+          : null);
+        this.sayfaBasinaKaydir();
       },
       error: (err: HttpErrorResponse) => {
         this.satinAlmaYukleniyor.set(false);
         const mesaj = err.error?.mesaj || err.error?.message || 'Satın alma işlemi sırasında hata oluştu, işlem geri alındı (Rollback).';
-        this.formHataMesaji.set(mesaj);
 
         if (err.status === 409) {
+          // Koltuk başkası tarafından alındı: seçime dön, şemayı yenile (satılan koltuk seçimden düşer)
+          this.secimeGeriDon();
           this.koltuklariYukle(sefer.seferId);
           if (donusSefer) this.donusKoltuklariYukle(donusSefer.seferId);
         }
+        this.formHataMesaji.set(mesaj);
       }
     });
   }

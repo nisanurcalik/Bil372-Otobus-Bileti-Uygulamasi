@@ -74,29 +74,33 @@ public class GiseService {
 
     public SatinAlmaResponse biletSat(Integer gorevliId, SatinAlmaRequest request) {
         Sube sube = subesi(gorevliId);
-        return satinAlmaService.gisedenBiletSatinAl(sube.subeId(), request);
+        // Kayıtlı üye satışında üye, "Üye Bul" ile aynı sorguyla çözülür (uyeBul);
+        // böylece ekranda bulunan üye satışta da kesin bulunur. Üye yoksa musteri_id = null (misafir).
+        Integer uyeMusteriId = null;
+        if (request != null && request.uyeTc() != null && !request.uyeTc().isBlank()) {
+            uyeMusteriId = ((Number) uyeBul(request.uyeTc()).get("musteri_id")).intValue();
+        }
+        return satinAlmaService.gisedenBiletSatinAl(sube.subeId(), uyeMusteriId, request);
     }
 
     public Map<String, Object> uyeBul(String tc) {
         if (tc == null || !tc.trim().matches("^[0-9]{11}$")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Geçerli 11 haneli T.C. Kimlik Numarası giriniz.");
         }
+        // Üye, hesabındaki kendi TC'si ile bulunur (V310). Üyenin başkası adına aldığı biletlerdeki
+        // yolcu TC'leri üyeyi getirmez; hiç bilet almamış üye de bulunur. TC benzersiz olduğundan en fazla bir sonuç döner.
         try {
             return jdbcTemplate.queryForMap(
                     """
                     SELECT k.kullanici_id AS musteri_id,
                            (k.ad || ' ' || k.soyad) AS ad_soyad,
-                           b.yolcu_tc AS tc_kimlik_no,
-                           b.cinsiyet,
+                           k.tc_kimlik_no,
+                           k.cinsiyet,
                            k.telefon,
                            k.eposta
                     FROM musteri m
                     JOIN kullanici k ON k.kullanici_id = m.kullanici_id
-                    JOIN siparis s ON s.musteri_id = m.kullanici_id
-                    JOIN bilet b ON b.siparis_id = s.siparis_id
-                    WHERE b.yolcu_tc = ?
-                    ORDER BY b.bilet_id DESC
-                    LIMIT 1
+                    WHERE k.tc_kimlik_no = ?
                     """,
                     tc.trim()
             );

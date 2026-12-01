@@ -15,5 +15,13 @@ public record ProfilIstegi(
         String soyad,
 
         @Pattern(regexp = "^$|^\\+?[0-9]{10,14}$", message = "Telefon 10-14 haneli olmalı")
-        String telefon
+        String telefon,
+
+        // İsteğe bağlı: hesapta TC yoksa bir kez eklenir; kayıtlı TC değiştirilemez
+        @Pattern(regexp = "^$|^[0-9]{11}$", message = "T.C. Kimlik No 11 haneli rakam olmalı")
+        String tcKimlikNo,
+
+        // İsteğe bağlı: boş gelirse mevcut değer korunur
+        @Pattern(regexp = "^$|^[EK]$", message = "Cinsiyet 'E' veya 'K' olmalı")
+        String cinsiyet
 ) {}

@@ -1,6 +1,14 @@
 <h2>Profil</h2>
 <p class="aciklama">Hesap bilgilerinizi ve şifrenizi buradan güncelleyebilirsiniz. E-posta adresi değiştirilemez.</p>
 
+@if (musteriMi() && !tcKayitli()) {
+  <div class="kart">
+    <p class="ipucu uyari" style="margin: 0;">
+      Hesabınızda T.C. Kimlik Numarası kayıtlı değil. Gişeden üye olarak bilet alabilmek için aşağıdan ekleyiniz.
+    </p>
+  </div>
+}
+
 <div class="kart">
   <h3>Bilgilerim</h3>
   @if (bilgiHata()) {
@@ -27,6 +35,28 @@
       E-posta
       <input name="eposta" [value]="auth.kullanici()?.eposta ?? ''" disabled />
     </label>
+    @if (musteriMi()) {
+      @if (tcKayitli()) {
+        <label>
+          T.C. Kimlik No
+          <input name="tcKimlikNo" [value]="auth.kullanici()?.tcKimlikNo ?? ''" disabled />
+        </label>
+      } @else {
+        <label>
+          <span>T.C. Kimlik No <span class="istege-bagli">(bir kez eklenir, sonradan değiştirilemez)</span></span>
+          <input name="yeniTc" [(ngModel)]="yeniTc" pattern="^[0-9]{11}$" maxlength="11" inputmode="numeric"
+                 placeholder="11 haneli" autocomplete="off" />
+        </label>
+      }
+      <label>
+        Cinsiyet
+        <select name="cinsiyet" [(ngModel)]="cinsiyet">
+          <option value="" disabled>Seçiniz</option>
+          <option value="K">Kadın</option>
+          <option value="E">Erkek</option>
+        </select>
+      </label>
+    }
     <div class="butonlar">
       <button type="submit" class="btn btn-ana" [disabled]="bf.invalid || bilgiGonderiliyor()">Kaydet</button>
     </div>
