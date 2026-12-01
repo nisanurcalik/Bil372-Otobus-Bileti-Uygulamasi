@@ -13,10 +13,10 @@ import { BiletDetay } from './pages/musteri/bilet-detay/bilet-detay';
 import { Biletlerim } from './pages/musteri/biletlerim/biletlerim';
 import { Profil } from './pages/profil/profil';
 import { SeferArama } from './pages/sefer-arama/sefer-arama';
-import { Yakinda } from './pages/yakinda/yakinda';
 import { Guzergahlar } from './pages/yonetici/guzergahlar/guzergahlar';
 import { Otobusler } from './pages/yonetici/otobusler/otobusler';
 import { PersonelYonetimi } from './pages/yonetici/personel/personel';
+import { Raporlar } from './pages/yonetici/raporlar/raporlar';
 import { Seferler } from './pages/yonetici/seferler/seferler';
 import { Tanimlar } from './pages/yonetici/tanimlar/tanimlar';
 
@@ -95,7 +95,7 @@ export const routes: Routes = [
       { path: 'guzergahlar', component: Guzergahlar },
       { path: 'seferler', component: Seferler },
       { path: 'personel', component: PersonelYonetimi },
-      { path: 'raporlar', component: Yakinda, data: { baslik: 'Raporlar' } },
+      { path: 'raporlar', component: Raporlar },
       { path: 'profil', component: Profil },
     ],
   },

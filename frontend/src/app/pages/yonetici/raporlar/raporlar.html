@@ -1,0 +1,307 @@
+<h2>Raporlar</h2>
+<p class="aciklama">
+  Satış ve sefer raporları. Satılan = iptal edilmemiş bilet; ciro iadeler düşülmüş net tutardır.
+</p>
+
+<div class="sekmeler" role="tablist">
+  @for (s of SEKMELER; track s.id) {
+    <button type="button" role="tab" [attr.aria-selected]="sekme() === s.id" [class.aktif]="sekme() === s.id" (click)="sekmeSec(s.id)">
+      {{ s.etiket }}
+    </button>
+  }
+</div>
+
+@if (hata()) {
+  <div class="hata">{{ hata() }} <button type="button" (click)="hata.set(null)" aria-label="Kapat">×</button></div>
+}
+
+@switch (sekme()) {
+  <!-- ===================== 29. SEFER DOLULUK ===================== -->
+  @case ('doluluk') {
+    <div class="kart">
+      <form class="form" (ngSubmit)="yenile()">
+        <label class="dar">
+          Başlangıç
+          <input type="date" name="baslangic" [(ngModel)]="dolulukBaslangic" required />
+        </label>
+        <label class="dar">
+          Bitiş
+          <input type="date" name="bitis" [(ngModel)]="dolulukBitis" required [min]="dolulukBaslangic" />
+        </label>
+        <label>
+          Güzergah
+          <select name="guzergah" [(ngModel)]="dolulukGuzergah">
+            <option [ngValue]="null">Tümü</option>
+            @for (g of guzergahlar(); track g.guzergahId) {
+              <option [ngValue]="g.guzergahId">{{ g.guzergahAdi }}</option>
+            }
+          </select>
+        </label>
+        <label class="dar">
+          Sıralama
+          <select name="sira" [(ngModel)]="dolulukSirasi" (ngModelChange)="dolulukSirala()">
+            <option value="tarih">Kalkış zamanı</option>
+            <option value="oran">En dolu önce</option>
+          </select>
+        </label>
+        <div class="butonlar">
+          <button type="submit" class="btn btn-ana" [disabled]="yukleniyor()">Göster</button>
+        </div>
+      </form>
+    </div>
+
+    @if (doluluk(); as liste) {
+      @if (liste.length >= EN_FAZLA_SATIR) {
+        <p class="ipucu uyari">
+          Bu aralıkta {{ EN_FAZLA_SATIR }}'den fazla sefer var; özet ve liste yalnızca ilk {{ EN_FAZLA_SATIR }} seferi kapsıyor.
+          Tarih aralığını daraltın ya da güzergah seçin.
+        </p>
+      }
+      <div class="ozet">
+        <div class="kart"><span>Sefer</span><strong>{{ dolulukOzet().seferSayisi | number }}</strong>
+          @if (dolulukOzet().iptalSefer) { <small>+ {{ dolulukOzet().iptalSefer }} iptal edilmiş</small> }
+        </div>
+        <div class="kart"><span>Satılan koltuk</span><strong>{{ dolulukOzet().satilan | number }}</strong></div>
+        <div class="kart"><span>Ortalama doluluk</span><strong>%{{ dolulukOzet().ortalama | number: '1.1-1' }}</strong><small>sefer başına</small></div>
+        <div class="kart"><span>Genel doluluk</span><strong>%{{ dolulukOzet().genel | number: '1.1-1' }}</strong><small>satılan ÷ toplam koltuk</small></div>
+      </div>
+
+      <div class="kart tablo-kutu">
+        <h3>Seferler <span class="soluk">· {{ liste.length | number }}</span></h3>
+        <table>
+          <thead>
+            <tr><th>Kalkış</th><th>Güzergah</th><th>Otobüs</th><th class="sayi">Satılan</th><th class="cubuk-sutun">Doluluk</th></tr>
+          </thead>
+          <tbody>
+            @for (s of dolulukGosterilen(); track s.seferId) {
+              <tr [class.soluk-satir]="s.seferDurumu === 'IPTAL'">
+                <td>{{ s.kalkisZamani | date: 'dd.MM.yyyy HH:mm' }}</td>
+                <td>{{ s.guzergahAdi }}</td>
+                <td>{{ s.plaka }}</td>
+                <td class="sayi">{{ s.satilanKoltuk }} / {{ s.toplamKoltuk }}</td>
+                <td class="cubuk-sutun">
+                  @if (s.seferDurumu === 'IPTAL') {
+                    <span class="etiket kirmizi">Sefer iptal</span>
+                  } @else {
+                    <div class="cubuk" [attr.aria-label]="'%' + s.dolulukOrani">
+                      <i [class]="dolulukSinifi(s.dolulukOrani)" [style.width.%]="s.dolulukOrani"></i>
+                    </div>
+                    <span class="cubuk-deger">%{{ s.dolulukOrani | number: '1.1-1' }}</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="bos">Bu aralıkta sefer yok.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (yukleniyor()) {
+      <div class="kart bos">Yükleniyor...</div>
+    }
+  }
+
+  <!-- ===================== 30. AYLIK CİRO ===================== -->
+  @case ('ciro') {
+    @if (ciro(); as liste) {
+      <div class="ozet">
+        <div class="kart"><span>Toplam ciro</span><strong>{{ ciroToplam().ciro | tl }}</strong></div>
+        <div class="kart"><span>Satılan bilet</span><strong>{{ ciroToplam().bilet | number }}</strong></div>
+        <div class="kart"><span>İade</span><strong>{{ ciroToplam().iade | tl }}</strong><small>iptal edilen biletler</small></div>
+      </div>
+
+      <div class="kart">
+        <h3>Aylara göre ciro</h3>
+        <div class="lejant"><span class="nokta online"></span> Online <span class="nokta gise"></span> Gişe</div>
+        <div class="yatay-grafik">
+          @for (a of liste; track a.ay) {
+            <div class="grafik-satir">
+              <span class="grafik-etiket">{{ ayAdi(a.ay) }}</span>
+              <div class="cubuk genis" [attr.aria-label]="ayAdi(a.ay) + ' ciro'">
+                <i class="online" [style.width.%]="oran(a.onlineCiro, ciroEnBuyuk())"></i>
+                <i class="gise" [style.width.%]="oran(a.giseCiro, ciroEnBuyuk())"></i>
+              </div>
+              <span class="grafik-deger">{{ a.ciro | tl }}</span>
+            </div>
+          } @empty {
+            <p class="bos">Henüz satış yok.</p>
+          }
+        </div>
+      </div>
+
+      <div class="kart tablo-kutu">
+        <table>
+          <thead>
+            <tr><th>Ay</th><th class="sayi">Sipariş</th><th class="sayi">Bilet</th><th class="sayi">İptal</th><th class="sayi">Online</th><th class="sayi">Gişe</th><th class="sayi">İade</th><th class="sayi">Net ciro</th></tr>
+          </thead>
+          <tbody>
+            @for (a of liste; track a.ay) {
+              <tr>
+                <td>{{ ayAdi(a.ay) }}</td>
+                <td class="sayi">{{ a.siparisSayisi | number }}</td>
+                <td class="sayi">{{ a.biletSayisi | number }}</td>
+                <td class="sayi">{{ a.iptalBiletSayisi | number }}</td>
+                <td class="sayi">{{ a.onlineCiro | tl }}</td>
+                <td class="sayi">{{ a.giseCiro | tl }}</td>
+                <td class="sayi kirmizi-yazi">{{ a.iadeTutari | tl }}</td>
+                <td class="sayi"><strong>{{ a.ciro | tl }}</strong></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (yukleniyor()) {
+      <div class="kart bos">Yükleniyor...</div>
+    }
+  }
+
+  <!-- ===================== 31. POPÜLER GÜZERGAHLAR ===================== -->
+  @case ('populer') {
+    <div class="kart">
+      <form class="form" (ngSubmit)="yenile()">
+        <label class="dar">
+          Gösterilecek
+          <select name="limit" [(ngModel)]="populerLimit">
+            <option [ngValue]="10">İlk 10</option>
+            <option [ngValue]="20">İlk 20</option>
+            <option [ngValue]="50">İlk 50</option>
+          </select>
+        </label>
+        <div class="butonlar">
+          <button type="submit" class="btn btn-ana" [disabled]="yukleniyor()">Göster</button>
+        </div>
+      </form>
+      <p class="ipucu">Popülerlik satılan bilet sayısıdır; eşitlikte ciro belirler. Ortalama doluluk iptal edilmemiş seferlerin ortalamasıdır.</p>
+    </div>
+
+    @if (populer(); as liste) {
+      <div class="kart tablo-kutu">
+        <table>
+          <thead>
+            <tr><th class="sayi">#</th><th>Güzergah</th><th class="cubuk-sutun">Satılan bilet</th><th class="sayi">Sefer</th><th class="sayi">Ort. doluluk</th><th class="sayi">Ciro</th></tr>
+          </thead>
+          <tbody>
+            @for (g of liste; track g.guzergahId) {
+              <tr>
+                <td class="sayi"><span class="sira" [class.ilk]="g.sira <= 3">{{ g.sira }}</span></td>
+                <td>{{ g.guzergahAdi }}</td>
+                <td class="cubuk-sutun">
+                  <div class="cubuk"><i class="online" [style.width.%]="oran(g.satilanBilet, populerEnBuyuk())"></i></div>
+                  <span class="cubuk-deger">{{ g.satilanBilet | number }}</span>
+                </td>
+                <td class="sayi">{{ g.seferSayisi | number }}</td>
+                <td class="sayi">{{ g.ortalamaDoluluk === null ? '-' : '%' + (g.ortalamaDoluluk | number: '1.1-1') }}</td>
+                <td class="sayi">{{ g.ciro | tl }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="bos">Güzergah yok.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (yukleniyor()) {
+      <div class="kart bos">Yükleniyor...</div>
+    }
+  }
+
+  <!-- ===================== 32. ŞUBE SATIŞLARI ===================== -->
+  @case ('sube') {
+    @if (sube(); as liste) {
+      <div class="ozet">
+        <div class="kart"><span>Gişe cirosu</span><strong>{{ subeToplam().ciro | tl }}</strong></div>
+        <div class="kart"><span>Satılan bilet</span><strong>{{ subeToplam().bilet | number }}</strong><small>{{ subeToplam().siparis | number }} sipariş</small></div>
+        <div class="kart"><span>İptal edilen</span><strong>{{ subeToplam().iptal | number }}</strong><small>bilet</small></div>
+        <div class="kart"><span>Şube</span><strong>{{ liste.length }}</strong></div>
+      </div>
+
+      <div class="kart tablo-kutu">
+        <h3>Şubelere göre gişe satışları <span class="soluk">· ciroya göre</span></h3>
+        <table>
+          <thead>
+            <tr><th>Şube</th><th>Şehir</th><th class="cubuk-sutun">Ciro</th><th class="sayi">Sipariş</th><th class="sayi">Bilet</th><th class="sayi">İptal</th><th>Son satış</th></tr>
+          </thead>
+          <tbody>
+            @for (s of liste; track s.subeId) {
+              <tr [class.soluk-satir]="s.biletSayisi === 0">
+                <td>{{ s.subeAdi }}<br /><small class="soluk">{{ s.terminalAdi }}</small></td>
+                <td>{{ s.sehirAdi }}</td>
+                <td class="cubuk-sutun">
+                  <div class="cubuk"><i class="gise" [style.width.%]="oran(s.ciro, subeEnBuyuk())"></i></div>
+                  <span class="cubuk-deger">{{ s.ciro | tl }}</span>
+                </td>
+                <td class="sayi">{{ s.siparisSayisi | number }}</td>
+                <td class="sayi">{{ s.biletSayisi | number }}</td>
+                <td class="sayi">{{ s.iptalBiletSayisi | number }}</td>
+                <td>{{ s.sonSatisTarihi ? (s.sonSatisTarihi | date: 'dd.MM.yyyy HH:mm') : '-' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (yukleniyor()) {
+      <div class="kart bos">Yükleniyor...</div>
+    }
+  }
+
+  <!-- ===================== 33. SEFER PUANLARI ===================== -->
+  @case ('puan') {
+    <div class="kart">
+      <form class="form" (ngSubmit)="yenile()">
+        <label>
+          Güzergah
+          <select name="guzergah" [(ngModel)]="puanGuzergah">
+            <option [ngValue]="null">Tümü</option>
+            @for (g of guzergahlar(); track g.guzergahId) {
+              <option [ngValue]="g.guzergahId">{{ g.guzergahAdi }}</option>
+            }
+          </select>
+        </label>
+        <label class="dar">
+          Gösterilecek
+          <select name="limit" [(ngModel)]="puanLimit">
+            <option [ngValue]="20">20</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="200">200</option>
+          </select>
+        </label>
+        <div class="butonlar">
+          <button type="submit" class="btn btn-ana" [disabled]="yukleniyor()">Göster</button>
+        </div>
+      </form>
+      <p class="ipucu">Yalnızca değerlendirilmiş seferler listelenir; puanı yüksek olan önce, eşitlikte daha çok değerlendirilen önce.</p>
+    </div>
+
+    @if (puan(); as liste) {
+      <div class="kart tablo-kutu">
+        <table>
+          <thead>
+            <tr><th>Kalkış</th><th>Güzergah</th><th>Otobüs</th><th>Ortalama puan</th><th class="sayi">Değerlendirme</th><th class="sayi">En düşük / yüksek</th></tr>
+          </thead>
+          <tbody>
+            @for (p of liste; track p.seferId) {
+              <tr>
+                <td>{{ p.kalkisZamani | date: 'dd.MM.yyyy HH:mm' }}</td>
+                <td>{{ p.guzergahAdi }}</td>
+                <td>{{ p.plaka }}</td>
+                <td>
+                  <span class="yildizlar" [attr.aria-label]="p.ortalamaPuan + ' / 5'">
+                    @for (y of YILDIZLAR; track y) {
+                      <span [class.dolu]="p.ortalamaPuan >= y - 0.25">★</span>
+                    }
+                  </span>
+                  <strong>{{ p.ortalamaPuan | number: '1.2-2' }}</strong>
+                </td>
+                <td class="sayi">{{ p.degerlendirmeSayisi }}</td>
+                <td class="sayi">{{ p.enDusukPuan }} / {{ p.enYuksekPuan }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="bos">Değerlendirilmiş sefer yok.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (yukleniyor()) {
+      <div class="kart bos">Yükleniyor...</div>
+    }
+  }
+}
