@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -70,15 +70,35 @@ public class SatinAlmaService {
             yolcuListesiDogrula(request.donusYolcular(), "Dönüş");
         }
 
-        //Gidiş seferini kilitleyerek (FOR UPDATE) fiyat ve durum bilgisini oku
-        Map<String, Object> gidisSefer = seferiKilitleVeDogrula(request.seferId(), "Gidiş seferi");
+        //Ödeme yöntemi doğrulaması (INSERT öncesinde yapılarak gereksiz kilit/sequence tüketimi önlenir)
+        String odemeYontemi = (request.odemeYontemi() == null || request.odemeYontemi().isBlank())
+                ? "KREDI_KARTI"
+                : request.odemeYontemi().trim();
+        if (!"KREDI_KARTI".equals(odemeYontemi) && !"NAKIT".equals(odemeYontemi)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Geçersiz ödeme yöntemi. KREDI_KARTI veya NAKIT olmalıdır.");
+        }
+        if ("ONLINE".equals(satisKanali) && "NAKIT".equals(odemeYontemi)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Online satışlarda nakit ödeme yapılamaz; KREDI_KARTI kullanılmalıdır.");
+        }
+
+        //Seferleri kilitleyerek (FOR UPDATE) fiyat ve durum bilgisini oku.
+        //Gidiş-dönüşte deadlock önlemek için kilitler daima küçük sefer_id'den büyük sefer_id'ye doğru alınır.
+        Map<String, Object> gidisSefer;
+        Map<String, Object> donusSefer = null;
+        if (!gidisDonusMu) {
+            gidisSefer = seferiKilitleVeDogrula(request.seferId(), "Gidiş seferi");
+        } else if (request.seferId() < request.donusSeferId()) {
+            gidisSefer = seferiKilitleVeDogrula(request.seferId(), "Gidiş seferi");
+            donusSefer = seferiKilitleVeDogrula(request.donusSeferId(), "Dönüş seferi");
+        } else {
+            donusSefer = seferiKilitleVeDogrula(request.donusSeferId(), "Dönüş seferi");
+            gidisSefer = seferiKilitleVeDogrula(request.seferId(), "Gidiş seferi");
+        }
+
         LocalDateTime gidisKalkis = ((Timestamp) gidisSefer.get("kalkis_zamani")).toLocalDateTime();
         LocalDateTime gidisTahminiVaris = ((Timestamp) gidisSefer.get("tahmini_varis")).toLocalDateTime();
 
-        //Gidiş-dönüş ise dönüş seferini de kilitle ve kalkış/varış saatlerini doğrula
-        Map<String, Object> donusSefer = null;
         if (gidisDonusMu) {
-            donusSefer = seferiKilitleVeDogrula(request.donusSeferId(), "Dönüş seferi");
             LocalDateTime donusKalkis = ((Timestamp) donusSefer.get("kalkis_zamani")).toLocalDateTime();
             if (!donusKalkis.isAfter(gidisKalkis)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dönüş seferi gidiş seferinden sonra olmalıdır.");
@@ -88,18 +108,17 @@ public class SatinAlmaService {
             }
         }
 
-        //Sipariş kaydını oluştur ve oluşan siparis_id'yi al
-        LocalDateTime simdi = LocalDateTime.now();
-        Integer siparisId = jdbcTemplate.queryForObject(
+        //Sipariş kaydını Türkiye saatiyle (veritabanı Europe/Istanbul) oluştur ve siparis_id + siparis_tarihi al
+        Map<String, Object> siparisKaydi = jdbcTemplate.queryForMap(
                 """
                 INSERT INTO siparis (musteri_id, siparis_tarihi, siparis_durumu)
-                VALUES (?, ?, 'AKTIF')
-                RETURNING siparis_id
-                """,
-                Integer.class,
-                musteriId,
-                Timestamp.valueOf(simdi)
+                VALUES (?, %s, 'AKTIF')
+                RETURNING siparis_id, siparis_tarihi
+                """.formatted(IptalService.SIMDI),
+                musteriId
         );
+        Integer siparisId = ((Number) siparisKaydi.get("siparis_id")).intValue();
+        LocalDateTime simdi = ((Timestamp) siparisKaydi.get("siparis_tarihi")).toLocalDateTime();
 
         //Her yolcu için koltuk geçerliliğini kontrol edip bilet kes
         List<SatinAlmaResponse.KesilenBiletOzeti> kesilenBiletler = new ArrayList<>();
@@ -117,13 +136,6 @@ public class SatinAlmaService {
         }
 
         //Ödeme kaydını oluştur
-        String odemeYontemi = (request.odemeYontemi() == null || request.odemeYontemi().isBlank())
-                ? "KREDI_KARTI"
-                : request.odemeYontemi();
-        if (!"KREDI_KARTI".equals(odemeYontemi) && !"NAKIT".equals(odemeYontemi)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Geçersiz ödeme yöntemi. KREDI_KARTI veya NAKIT olmalıdır.");
-        }
-
         Integer odemeId = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO odeme (siparis_id, tutar, odeme_yontemi, odeme_durumu)
@@ -262,7 +274,7 @@ public class SatinAlmaService {
                         yolcu.cinsiyet(),
                         birimFiyat
                 ));
-            } catch (DataIntegrityViolationException ex) {
+            } catch (DuplicateKeyException ex) {
                 //Eşzamanlı başka bir kullanıcı aynı koltuğu saniyeler/milisaniyeler önce aldıysa:
                 //RuntimeException fırlatıldığı an @Transactional tüm siparişi ve önceki biletleri ROLLBACK etcek
                 throw new ResponseStatusException(

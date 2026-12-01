@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { API_URL } from '../../core/api';
 import { TcDirective } from '../../core/tc';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -173,7 +174,7 @@ export class SeferArama {
   }
 
   sehirleriYukle() {
-    this.http.get<Sehir[]>('http://localhost:8080/api/seferler/sehirler').subscribe({
+    this.http.get<Sehir[]>(`${API_URL}/seferler/sehirler`).subscribe({
       next: (data) => {
         this.sehirler.set(data);
         if (data.length >= 2) {
@@ -265,13 +266,13 @@ export class SeferArama {
     this.yukleniyor.set(true);
     this.aramaYapildi.set(true);
 
-    const gidisUrl = `http://localhost:8080/api/seferler/ara?kalkisSehirId=${kalkis}&varisSehirId=${varis}&tarih=${tarihDegeri}`;
+    const gidisUrl = `${API_URL}/seferler/ara?kalkisSehirId=${kalkis}&varisSehirId=${varis}&tarih=${tarihDegeri}`;
 
     this.http.get<Sefer[]>(gidisUrl).subscribe({
       next: (data) => {
         this.seferler.set(data);
         if (this.seyahatTipi() === 'GIDIS_DONUS') {
-          const donusUrl = `http://localhost:8080/api/seferler/ara?kalkisSehirId=${varis}&varisSehirId=${kalkis}&tarih=${this.donusTarihi()}`;
+          const donusUrl = `${API_URL}/seferler/ara?kalkisSehirId=${varis}&varisSehirId=${kalkis}&tarih=${this.donusTarihi()}`;
           this.http.get<Sefer[]>(donusUrl).subscribe({
             next: (donusData) => {
               this.donusSeferler.set(donusData);
@@ -319,7 +320,7 @@ export class SeferArama {
 
   koltuklariYukle(seferId: number) {
     this.koltuklarYukleniyor.set(true);
-    this.http.get<SeferKoltuk[]>(`http://localhost:8080/api/seferler/${seferId}/koltuklar`).subscribe({
+    this.http.get<SeferKoltuk[]>(`${API_URL}/seferler/${seferId}/koltuklar`).subscribe({
       next: (data) => {
         this.koltuklar.set(data);
         // Bu arada satılmış koltuklar seçimden düşer
@@ -354,7 +355,7 @@ export class SeferArama {
 
   donusKoltuklariYukle(seferId: number) {
     this.donusKoltuklarYukleniyor.set(true);
-    this.http.get<SeferKoltuk[]>(`http://localhost:8080/api/seferler/${seferId}/koltuklar`).subscribe({
+    this.http.get<SeferKoltuk[]>(`${API_URL}/seferler/${seferId}/koltuklar`).subscribe({
       next: (data) => {
         this.donusKoltuklar.set(data);
         this.donusYolcular.update(liste => liste.filter(y => !data.some(k => k.koltukNo === y.koltukNo && k.dolu)));
@@ -592,7 +593,7 @@ export class SeferArama {
 
     this.satinAlmaYukleniyor.set(true);
 
-    this.http.post<SatinAlmaResponse>('http://localhost:8080/api/musteri/satin-al', payload).subscribe({
+    this.http.post<SatinAlmaResponse>(`${API_URL}/musteri/satin-al`, payload).subscribe({
       next: (yanit) => {
         this.satinAlmaYukleniyor.set(false);
 
