@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TcDirective } from '../../../core/tc';
 
 import { API_URL } from '../../../core/api';
 import {
@@ -46,7 +47,7 @@ interface YolcuFormu {
 @Component({
   selector: 'app-gise-bilet-satis',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TcDirective],
   templateUrl: './bilet-satis.html',
   styleUrl: '../../sefer-arama/sefer-arama.scss',
 })

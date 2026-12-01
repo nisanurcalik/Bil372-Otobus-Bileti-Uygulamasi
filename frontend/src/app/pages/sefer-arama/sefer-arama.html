@@ -429,8 +429,8 @@
                               <div class="field">
                                 <label>T.C. Kimlik No *</label>
                                 <input
+                                  appTc
                                   type="text"
-                                  maxlength="11"
                                   placeholder="11 haneli T.C. No"
                                   [ngModel]="yolcu.yolcuTc"
                                   (ngModelChange)="yolcuGuncelle(yolcu.koltukNo, 'yolcuTc', $event)">
@@ -667,8 +667,8 @@
                                 <div class="field">
                                   <label>T.C. Kimlik No *</label>
                                   <input
+                                    appTc
                                     type="text"
-                                    maxlength="11"
                                     placeholder="11 haneli T.C. No"
                                     [ngModel]="yolcu.yolcuTc"
                                     (ngModelChange)="donusYolcuGuncelle(yolcu.koltukNo, 'yolcuTc', $event)">

@@ -4,6 +4,7 @@ import { Observable, forkJoin } from 'rxjs';
 
 import { hataMesaji } from '../../../core/api';
 import { OnayService } from '../../../core/onay.service';
+import { TelefonDirective, telefonFormatla, telefonTemizle } from '../../../core/telefon';
 import { Sehir, Sube, Terminal, YoneticiService } from '../../../core/yonetici.service';
 
 type Sekme = 'sehir' | 'terminal' | 'sube';
@@ -14,7 +15,7 @@ yeniden yüklenir; örneğin şehir adı değişince terminal ve şube tablolar�
 Bağlı kaydı olan bir satır silinmek istenirse backend'in 409 mesajı gösterilir.*/
 @Component({
   selector: 'app-tanimlar',
-  imports: [FormsModule],
+  imports: [FormsModule, TelefonDirective],
   templateUrl: './tanimlar.html',
   styleUrl: '../yonetim.scss',
 })
@@ -88,7 +89,7 @@ export class Tanimlar {
     this.duzenlenenId.set(s.subeId);
     this.subeTerminalId = s.terminalId;
     this.subeAdi = s.subeAdi;
-    this.subeTelefon = s.telefon ?? '';
+    this.subeTelefon = telefonFormatla(s.telefon);
   }
 
   // ---- Kaydet (ekle ya da güncelle)
@@ -112,7 +113,7 @@ export class Tanimlar {
           this.api.subeKaydet(id, {
             terminalId: this.subeTerminalId!,
             subeAdi: this.subeAdi,
-            telefon: this.subeTelefon,
+            telefon: telefonTemizle(this.subeTelefon),
           }),
           `Şube ${islem}`,
           form,

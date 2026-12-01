@@ -14,7 +14,7 @@ public record SubeIstegi(
         @Size(max = 100, message = "Şube adı en fazla 100 karakter olabilir")
         String subeAdi,
 
-        // İsteğe bağlı; girilirse yalnızca rakam (başta + olabilir)
-        @Pattern(regexp = "^$|^\\+?[0-9]{10,14}$", message = "Telefon 10-14 haneli olmalı")
+        // İsteğe bağlı; girilirse 0 ile başlayan 11 hane, yalnızca rakam
+        @Pattern(regexp = "^$|^0[0-9]{10}$", message = "Telefon 0 ile başlayan 11 haneli olmalı")
         String telefon
 ) {}

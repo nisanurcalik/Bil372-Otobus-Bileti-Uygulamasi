@@ -24,8 +24,8 @@ public record KayitIstegi(
         @Size(min = 8, max = 72, message = "Şifre 8-72 karakter olmalı")
         String sifre,
 
-        // İsteğe bağlı; girilirse yalnızca rakam (başta + olabilir)
-        @Pattern(regexp = "^$|^\\+?[0-9]{10,14}$", message = "Telefon 10-14 haneli olmalı")
+        // İsteğe bağlı; girilirse 0 ile başlayan 11 hane, yalnızca rakam
+        @Pattern(regexp = "^$|^0[0-9]{10}$", message = "Telefon 0 ile başlayan 11 haneli olmalı")
         String telefon,
 
         // Gişede üye bu TC ile bulunur; bir TC yalnızca bir hesaba bağlanabilir

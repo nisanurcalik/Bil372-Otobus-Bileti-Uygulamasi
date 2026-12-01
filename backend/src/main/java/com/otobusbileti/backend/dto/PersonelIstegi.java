@@ -33,7 +33,7 @@ public record PersonelIstegi(
         @Size(max = 100, message = "E-posta en fazla 100 karakter olabilir")
         String eposta,
 
-        @Pattern(regexp = "^$|^\\+?[0-9]{10,14}$", message = "Telefon 10-14 haneli olmalı")
+        @Pattern(regexp = "^$|^0[0-9]{10}$", message = "Telefon 0 ile başlayan 11 haneli olmalı")
         String telefon,
 
         @NotNull(message = "İşe giriş tarihi girilmeli")

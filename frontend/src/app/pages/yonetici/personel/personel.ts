@@ -5,6 +5,7 @@ import { Observable, forkJoin } from 'rxjs';
 import { hataMesaji } from '../../../core/api';
 import { AuthService } from '../../../core/auth.service';
 import { OnayService } from '../../../core/onay.service';
+import { TelefonDirective, telefonFormatla, telefonTemizle } from '../../../core/telefon';
 import {
   PERSONEL_TIPI_ADI,
   PersonelGuncelleme,
@@ -30,7 +31,7 @@ tarafından eklenir/düzenlenir/silinir; yetkinin yetmediği satırlarda butonla
 (PersonelService), buradaki yalnızca arayüz kolaylığı. Kendi kaydı Profil sayfasından düzenlenir.*/
 @Component({
   selector: 'app-personel',
-  imports: [FormsModule],
+  imports: [FormsModule, TelefonDirective],
   templateUrl: './personel.html',
   styleUrl: '../yonetim.scss',
 })
@@ -188,7 +189,7 @@ export class PersonelYonetimi {
     this.ad = p.ad;
     this.soyad = p.soyad;
     this.eposta = p.eposta;
-    this.telefon = p.telefon ?? '';
+    this.telefon = telefonFormatla(p.telefon);
     this.iseGirisTarihi = p.iseGirisTarihi;
     this.sifre = '';
     this.ehliyetSinifi = p.ehliyetSinifi;
@@ -203,7 +204,7 @@ export class PersonelYonetimi {
     const bilgi: PersonelGuncelleme = {
       ad: this.ad,
       soyad: this.soyad,
-      telefon: this.telefon,
+      telefon: telefonTemizle(this.telefon),
       iseGirisTarihi: this.iseGirisTarihi,
       ehliyetSinifi: tip === 'SOFOR' ? this.ehliyetSinifi : null,
       srcBelgeNo: tip === 'SOFOR' ? this.srcBelgeNo : null,
