@@ -3,6 +3,8 @@ import { FormsModule, NgForm } from '@angular/forms';
 
 import { hataMesaji } from '../../core/api';
 import { AuthService, ProfilBilgisi } from '../../core/auth.service';
+import { TcDirective } from '../../core/tc';
+import { TelefonDirective, telefonFormatla, telefonTemizle } from '../../core/telefon';
 
 /*Profil: üç modülde (müşteri, gişe, yönetici) ortak sayfa.
 Ad, soyad, telefon güncellenir; e-posta değiştirilemez. Şifre değişikliği mevcut şifreyle doğrulanır.
@@ -10,7 +12,7 @@ Müşteride ayrıca cinsiyet güncellenir; T.C. Kimlik No hesapta yoksa bir kez 
 Kimlik token'dan alındığı için istekte kullanıcı id'si yoktur.*/
 @Component({
   selector: 'app-profil',
-  imports: [FormsModule],
+  imports: [FormsModule, TelefonDirective, TcDirective],
   templateUrl: './profil.html',
   styleUrl: '../yonetici/yonetim.scss',
 })
@@ -45,7 +47,7 @@ export class Profil {
     const k = this.auth.kullanici();
     this.ad = k?.ad ?? '';
     this.soyad = k?.soyad ?? '';
-    this.telefon = k?.telefon ?? '';
+    this.telefon = telefonFormatla(k?.telefon);
     this.cinsiyet = k?.cinsiyet ?? '';
     this.yeniTc = '';
   }
@@ -62,7 +64,7 @@ export class Profil {
     this.bilgiHata.set(null);
     this.bilgiBasari.set(null);
 
-    const istek: ProfilBilgisi = { ad: this.ad, soyad: this.soyad, telefon: this.telefon };
+    const istek: ProfilBilgisi = { ad: this.ad, soyad: this.soyad, telefon: telefonTemizle(this.telefon) };
     if (this.musteriMi()) {
       istek.cinsiyet = this.cinsiyet;
       if (!this.tcKayitli() && this.yeniTc.trim()) {

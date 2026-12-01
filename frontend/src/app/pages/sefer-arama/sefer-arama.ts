@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { TcDirective } from '../../core/tc';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
@@ -62,7 +63,7 @@ export interface SatinAlmaResponse {
 @Component({
   selector: 'app-sefer-arama',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, TcDirective],
   templateUrl: './sefer-arama.html',
   styleUrl: './sefer-arama.scss'
 })

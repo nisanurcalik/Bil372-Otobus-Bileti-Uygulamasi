@@ -14,7 +14,7 @@ public record ProfilIstegi(
         @Size(max = 50, message = "Soyad en fazla 50 karakter olabilir")
         String soyad,
 
-        @Pattern(regexp = "^$|^\\+?[0-9]{10,14}$", message = "Telefon 10-14 haneli olmalı")
+        @Pattern(regexp = "^$|^0[0-9]{10}$", message = "Telefon 0 ile başlayan 11 haneli olmalı")
         String telefon,
 
         // İsteğe bağlı: hesapta TC yoksa bir kez eklenir; kayıtlı TC değiştirilemez
