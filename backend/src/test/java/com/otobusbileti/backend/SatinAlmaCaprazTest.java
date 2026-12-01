@@ -17,7 +17,6 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -344,12 +343,9 @@ class SatinAlmaCaprazTest {
         assertEquals(once, siparisSayisi());
     }
 
-    /*BULGU (Nadide'ye iletildi): dönüş seferinin gidişin ters yönü olduğu kontrol edilmiyor.
-    Frontend dönüşü ters yönde aradığı için arayüzden oluşmuyor, ama API doğrudan çağrılırsa
-    İstanbul→Ankara gidişine İstanbul→İzmir "dönüş" eklenebiliyor; sipariş GIDIS_DONUS görünüyor.
-    Düzeltilince bu test açılmalı.*/
+    /*Dönüş seferi gidişin ters yönü olmalı (şehir düzeyinde). API doğrudan çağrılsa bile
+    İstanbul→Ankara gidişine İstanbul→İzmir "dönüş" eklenemez.*/
     @Test
-    @Disabled("Bulgu: SatinAlmaService dönüş güzergahının ters yön olduğunu kontrol etmiyor")
     void gidisDonus_donusSeferiGidisinTersYonuOlmali() {
         Integer gidis = sefer(1, 28, "08:00");               // İstanbul → Ankara
         Integer alakasiz = sefer(3, 30, "08:00");             // İstanbul → İzmir

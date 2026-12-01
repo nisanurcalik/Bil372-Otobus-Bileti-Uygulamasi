@@ -99,6 +99,13 @@ public class SatinAlmaService {
         LocalDateTime gidisTahminiVaris = ((Timestamp) gidisSefer.get("tahmini_varis")).toLocalDateTime();
 
         if (gidisDonusMu) {
+            //Dönüş, gidişin ters yönü olmalı. Şehir düzeyinde bakılır: aynı şehirde birden fazla terminal olabilir
+            //(ör. Esenler → AŞTİ gidip AŞTİ → Alibeyköy dönmek geçerlidir).
+            boolean tersYon = java.util.Objects.equals(donusSefer.get("kalkis_sehir_id"), gidisSefer.get("varis_sehir_id"))
+                    && java.util.Objects.equals(donusSefer.get("varis_sehir_id"), gidisSefer.get("kalkis_sehir_id"));
+            if (!tersYon) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dönüş seferi gidiş seferinin ters yönünde olmalıdır.");
+            }
             LocalDateTime donusKalkis = ((Timestamp) donusSefer.get("kalkis_zamani")).toLocalDateTime();
             if (!donusKalkis.isAfter(gidisKalkis)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dönüş seferi gidiş seferinden sonra olmalıdır.");
@@ -190,9 +197,13 @@ public class SatinAlmaService {
                     SELECT s.taban_fiyat, s.sefer_durumu, s.otobus_id,
                            s.kalkis_zamani,
                            s.kalkis_zamani + make_interval(mins => g.tahmini_sure) AS tahmini_varis,
-                           s.kalkis_zamani <= %s AS kalkti
+                           s.kalkis_zamani <= %s AS kalkti,
+                           kt.sehir_id AS kalkis_sehir_id,
+                           vt.sehir_id AS varis_sehir_id
                     FROM sefer s
                     JOIN guzergah g ON g.guzergah_id = s.guzergah_id
+                    JOIN terminal kt ON kt.terminal_id = g.kalkis_terminal_id
+                    JOIN terminal vt ON vt.terminal_id = g.varis_terminal_id
                     WHERE s.sefer_id = ?
                     FOR UPDATE OF s
                     """.formatted(IptalService.SIMDI),
