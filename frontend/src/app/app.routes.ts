@@ -20,8 +20,7 @@ import { Raporlar } from './pages/yonetici/raporlar/raporlar';
 import { Seferler } from './pages/yonetici/seferler/seferler';
 import { Tanimlar } from './pages/yonetici/tanimlar/tanimlar';
 
-/*Üç modül (müşteri, gişe, yönetici) aynı Panel iskeletini kullanır; menü data.menu'dan gelir.
-Yeni bir ekran yapıldığında ilgili satırdaki Yakinda yerine o ekranın component'i yazılır.*/
+/*Üç modül (müşteri, gişe, yönetici) aynı Panel iskeletini kullanır; menü data.menu'dan gelir.*/
 export const routes: Routes = [
   // Kök adres: giriş yapılmışsa rolün ana sayfası, yapılmamışsa giriş sayfası
   { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).anaSayfa() },
