@@ -29,6 +29,7 @@ public class AuthService {
 
     private static final String KULLANICI_SORGUSU = """
             SELECT k.kullanici_id, k.ad, k.soyad, k.eposta, k.telefon, k.sifre_hash,
+                   k.tc_kimlik_no, k.cinsiyet,
                    CASE
                        WHEN k.kullanici_tipi = 'MUSTERI' THEN 'MUSTERI'
                        WHEN p.personel_tipi IN ('GISE_GOREVLISI', 'YONETICI') THEN p.personel_tipi
@@ -68,24 +69,33 @@ public class AuthService {
     public GirisYaniti kayit(KayitIstegi istek) {
         String eposta = normalize(istek.eposta());
         String telefon = (istek.telefon() == null || istek.telefon().isBlank()) ? null : istek.telefon().trim();
+        String tc = istek.tcKimlikNo().trim();
 
         Integer kullaniciId;
         try {
             kullaniciId = jdbcTemplate.queryForObject("""
-                    INSERT INTO kullanici (ad, soyad, eposta, sifre_hash, telefon, kullanici_tipi)
-                    VALUES (?, ?, ?, ?, ?, 'MUSTERI')
+                    INSERT INTO kullanici (ad, soyad, eposta, sifre_hash, telefon, tc_kimlik_no, cinsiyet, kullanici_tipi)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'MUSTERI')
                     RETURNING kullanici_id
                     """, Integer.class,
                     istek.ad().trim(), istek.soyad().trim(), eposta,
-                    passwordEncoder.encode(istek.sifre()), telefon);
+                    passwordEncoder.encode(istek.sifre()), telefon, tc, istek.cinsiyet());
         } catch (DuplicateKeyException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bu e-posta adresiyle kayıtlı bir hesap var");
+            throw benzersizlikHatasi(e);
         }
         jdbcTemplate.update("INSERT INTO musteri (kullanici_id) VALUES (?)", kullaniciId);
 
-        KullaniciBilgisi bilgi = new KullaniciBilgisi(
-                kullaniciId, istek.ad().trim(), istek.soyad().trim(), eposta, telefon, "MUSTERI");
+        KullaniciBilgisi bilgi = bilgi(kullaniciId);
         return new GirisYaniti(tokenService.uret(bilgi), bilgi);
+    }
+
+    // E-posta ve TC benzersiz; hangi kısıtın ihlal edildiği hata mesajından anlaşılır
+    private static ResponseStatusException benzersizlikHatasi(DuplicateKeyException e) {
+        String mesaj = String.valueOf(e.getMostSpecificCause().getMessage());
+        if (mesaj.contains("ux_kullanici_tc_kimlik_no")) {
+            return new ResponseStatusException(HttpStatus.CONFLICT, "Bu T.C. Kimlik Numarasıyla kayıtlı bir hesap var");
+        }
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Bu e-posta adresiyle kayıtlı bir hesap var");
     }
 
     public KullaniciBilgisi bilgi(Integer kullaniciId) {
@@ -100,15 +110,41 @@ public class AuthService {
     // ---------------------------------------------------------------- Profil
     // Kimlik her zaman token'dan gelir (controller jwt.getSubject() verir); gövdede kullanıcı id'si yoktur.
 
-    // Ad, soyad, telefon güncellenir; e-posta ve kullanıcı tipi değiştirilemez
+    // Ad, soyad, telefon, cinsiyet güncellenir; e-posta ve kullanıcı tipi değiştirilemez.
+    // T.C. Kimlik No hesapta yoksa bir kez eklenebilir, kayıtlı TC değiştirilemez.
+    @Transactional
     public KullaniciBilgisi profilGuncelle(Integer kullaniciId, ProfilIstegi istek) {
-        String telefon = (istek.telefon() == null || istek.telefon().isBlank()) ? null : istek.telefon().trim();
-        int sayi = jdbcTemplate.update("UPDATE kullanici SET ad = ?, soyad = ?, telefon = ? WHERE kullanici_id = ?",
-                istek.ad().trim(), istek.soyad().trim(), telefon, kullaniciId);
-        if (sayi == 0) {
+        String telefon = bosIseNull(istek.telefon());
+        String yeniTc = bosIseNull(istek.tcKimlikNo());
+        String cinsiyet = bosIseNull(istek.cinsiyet());
+
+        List<String> mevcutTc = jdbcTemplate.query(
+                "SELECT tc_kimlik_no FROM kullanici WHERE kullanici_id = ? FOR UPDATE",
+                (rs, i) -> rs.getString(1), kullaniciId);
+        if (mevcutTc.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı");
         }
+        if (yeniTc != null && mevcutTc.get(0) != null && !mevcutTc.get(0).equals(yeniTc)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kayıtlı T.C. Kimlik Numarası değiştirilemez");
+        }
+
+        try {
+            jdbcTemplate.update("""
+                    UPDATE kullanici
+                    SET ad = ?, soyad = ?, telefon = ?,
+                        tc_kimlik_no = COALESCE(tc_kimlik_no, ?),
+                        cinsiyet     = COALESCE(?, cinsiyet)
+                    WHERE kullanici_id = ?
+                    """,
+                    istek.ad().trim(), istek.soyad().trim(), telefon, yeniTc, cinsiyet, kullaniciId);
+        } catch (DuplicateKeyException e) {
+            throw benzersizlikHatasi(e);
+        }
         return bilgi(kullaniciId);
+    }
+
+    private static String bosIseNull(String deger) {
+        return (deger == null || deger.isBlank()) ? null : deger.trim();
     }
 
     // Satır kilitlenir: aynı anda iki şifre değişikliği gelirse ikincisi güncel hash ile kontrol edilir
@@ -142,7 +178,9 @@ public class AuthService {
                 rs.getString("soyad"),
                 rs.getString("eposta"),
                 rs.getString("telefon"),
-                rs.getString("rol"));
+                rs.getString("rol"),
+                KullaniciBilgisi.tcMaskele(rs.getString("tc_kimlik_no")),
+                rs.getString("cinsiyet"));
         return new KullaniciKaydi(bilgi, rs.getString("sifre_hash"));
     }
 

@@ -45,32 +45,12 @@ public class SatinAlmaService {
     /**
      * Gişe satışı: satis_kanali = 'GISE', sube_id = görevlinin şubesi,
      * musteri_id = üye yolcu bulunursa kullanıcı id'si, üye olmayan yolcu için null.
+     * Üye çözümlemesi çağıran tarafta (GiseService.biletSat -> uyeBul) yapılır.
      */
     @Transactional
-    public SatinAlmaResponse gisedenBiletSatinAl(Integer subeId, SatinAlmaRequest request) {
+    public SatinAlmaResponse gisedenBiletSatinAl(Integer subeId, Integer uyeMusteriId, SatinAlmaRequest request) {
         if (subeId == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Şube bilgisi bulunamadı.");
-        }
-        Integer uyeMusteriId = null;
-        if (request != null && request.uyeTc() != null && !request.uyeTc().isBlank()) {
-            String temizTc = request.uyeTc().trim();
-            if (!temizTc.matches("^[0-9]{11}$")) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Üye T.C. Kimlik No 11 haneli rakam olmalıdır.");
-            }
-            List<Integer> bulunan = jdbcTemplate.queryForList(
-                    """
-                    SELECT m.kullanici_id
-                    FROM musteri m
-                    JOIN kullanici k ON k.kullanici_id = m.kullanici_id
-                    WHERE k.tc_kimlik_no = ? AND k.aktif = TRUE
-                    """,
-                    Integer.class,
-                    temizTc
-            );
-            if (bulunan.isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Bu T.C. Kimlik Numarasına kayıtlı aktif üye bulunamadı.");
-            }
-            uyeMusteriId = bulunan.get(0);
         }
         return islemYap(uyeMusteriId, subeId, "GISE", request);
     }

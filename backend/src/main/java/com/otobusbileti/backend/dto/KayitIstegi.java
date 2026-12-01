@@ -26,5 +26,14 @@ public record KayitIstegi(
 
         // İsteğe bağlı; girilirse yalnızca rakam (başta + olabilir)
         @Pattern(regexp = "^$|^\\+?[0-9]{10,14}$", message = "Telefon 10-14 haneli olmalı")
-        String telefon
+        String telefon,
+
+        // Gişede üye bu TC ile bulunur; bir TC yalnızca bir hesaba bağlanabilir
+        @NotBlank(message = "T.C. Kimlik No boş olamaz")
+        @Pattern(regexp = "^[0-9]{11}$", message = "T.C. Kimlik No 11 haneli rakam olmalı")
+        String tcKimlikNo,
+
+        @NotBlank(message = "Cinsiyet seçiniz")
+        @Pattern(regexp = "^[EK]$", message = "Cinsiyet 'E' veya 'K' olmalı")
+        String cinsiyet
 ) {}

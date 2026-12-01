@@ -4,22 +4,203 @@
     <p>Hızlı ve Güvenli Sefer Arama</p>
   </header>
 
+  <!-- Akış Adımları: Seçim -> Ödeme -> Sonuç -->
+  <div class="adim-gostergesi">
+    <div class="adim" [class.aktif]="adim() === 'SECIM'" [class.tamam]="adim() !== 'SECIM'">
+      <span class="no">1</span> Sefer, Koltuk ve Yolcu
+    </div>
+    <div class="adim" [class.aktif]="adim() === 'ODEME'" [class.tamam]="adim() === 'SONUC'">
+      <span class="no">2</span> Ödeme
+    </div>
+    <div class="adim" [class.tamam]="adim() === 'SONUC'">
+      <span class="no">3</span> Bilet
+    </div>
+  </div>
+
+  @if (kesilenSiparis(); as siparis) {
+    <!-- Adım 3: Satın Alma Tamamlandı -->
+    <div class="results-container">
+      <div class="passenger-form-box">
+        <div class="ticket-receipt">
+          <div class="receipt-header">
+            <span class="badge-ok">✅ Ödeme Başarılı • Biletleriniz Kesildi</span>
+            <h3>Sipariş Özeti (#{{ siparis.siparisId }})</h3>
+            <p>
+              Ödeme No: #{{ siparis.odemeId }} |
+              {{ siparis.seyahatTipi === 'GIDIS_DONUS' ? 'Gidiş-Dönüş' : 'Tek Yön' }} |
+              Durum: {{ siparis.odemeDurumu }}
+            </p>
+          </div>
+
+          @if (uyariMesaji()) {
+            <div class="alert-warning">⚠️ {{ uyariMesaji() }}</div>
+          }
+
+          <div class="receipt-tickets">
+            @for (bilet of siparis.biletler; track bilet.biletId) {
+              <div class="receipt-ticket-item">
+                <div>
+                  <strong>
+                    @if (bilet.yon && bilet.yon !== 'TEK_YON') {
+                      [{{ bilet.yon === 'GIDIS' ? 'Gidiş' : 'Dönüş' }}]
+                    }
+                    Koltuk {{ bilet.koltukNo }} — {{ bilet.yolcuAdSoyad }}
+                  </strong>
+                  <span>Bilet No: #{{ bilet.biletId }} • T.C.: {{ bilet.yolcuTc }} ({{ bilet.cinsiyet }})</span>
+                </div>
+                <span class="ticket-price">{{ bilet.biletFiyati }} TL</span>
+              </div>
+            }
+          </div>
+
+          <div class="receipt-footer">
+            <strong>Ödenen Toplam Tutar: {{ siparis.toplamTutar }} TL</strong>
+            <div class="receipt-actions">
+              <a class="btn-primary-link" routerLink="/musteri/biletlerim">Biletlerime Git</a>
+              <button type="button" class="btn-new-booking" (click)="yeniAramaBaslat()">
+                Yeni Bilet Ara
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else if (odemeAdimiAcik()) {
+    <!-- Adım 2: Ödeme (seçimler korunur, geri dönülebilir) -->
+    <div class="results-container">
+      <div class="passenger-form-box">
+        <div class="payment-box">
+          <div class="selected-passengers-bar">
+            <strong>Ödeme Bilgileri</strong>
+            <button type="button" class="btn-back-step" (click)="secimeGeriDon()">
+              ← Koltuk ve Yolcu Seçimine Dön
+            </button>
+          </div>
+
+          @if (seciliGidisSeferi(); as gs) {
+            <div class="ozet-bolum">
+              <div class="ozet-baslik">
+                <span>{{ seyahatTipi() === 'GIDIS_DONUS' ? 'Gidiş' : 'Sefer' }}: {{ gs.guzergahAdi }}</span>
+                <span>{{ yolcular().length }} × {{ gs.tabanFiyat }} TL</span>
+              </div>
+              <div class="ozet-alt">
+                {{ gs.kalkisZamani | date:'dd.MM.yyyy HH:mm' }} • {{ gs.kalkisTerminali }} ➔ {{ gs.varisTerminali }}
+              </div>
+              <ul>
+                @for (y of yolcular(); track y.koltukNo) {
+                  <li>Koltuk {{ y.koltukNo }} — {{ y.yolcuAdSoyad }}</li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (seyahatTipi() === 'GIDIS_DONUS') {
+            @if (seciliDonusSeferi(); as ds) {
+              <div class="ozet-bolum">
+                <div class="ozet-baslik">
+                  <span>Dönüş: {{ ds.guzergahAdi }}</span>
+                  <span>{{ donusYolcular().length }} × {{ ds.tabanFiyat }} TL</span>
+                </div>
+                <div class="ozet-alt">
+                  {{ ds.kalkisZamani | date:'dd.MM.yyyy HH:mm' }} • {{ ds.kalkisTerminali }} ➔ {{ ds.varisTerminali }}
+                </div>
+                <ul>
+                  @for (y of donusYolcular(); track y.koltukNo) {
+                    <li>Koltuk {{ y.koltukNo }} — {{ y.yolcuAdSoyad }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          }
+
+          <div class="payment-fields">
+            <div class="field">
+              <label>Ödeme Yöntemi</label>
+              <select [ngModel]="odemeYontemi()" (ngModelChange)="odemeYontemi.set($event)">
+                <option value="KREDI_KARTI">Kredi / Banka Kartı</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Kart Üzerindeki Ad Soyad *</label>
+              <input
+                type="text"
+                placeholder="Örn: AHMET YILMAZ"
+                [ngModel]="kartSahibi()"
+                (ngModelChange)="kartSahibi.set($event)">
+            </div>
+
+            <div class="field">
+              <label>Kart Numarası (16 Hane) *</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="19"
+                placeholder="4543 1234 5678 9012"
+                [value]="kartNo()"
+                (input)="kartNoGuncelle($any($event.target).value)">
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label>Son Kullanma (AA/YY) *</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="5"
+                  placeholder="09/30"
+                  [value]="sonKullanma()"
+                  (input)="sonKullanmaGuncelle($any($event.target).value)">
+              </div>
+
+              <div class="field">
+                <label>CVV *</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="3"
+                  placeholder="123"
+                  [value]="cvv()"
+                  (input)="cvvGuncelle($any($event.target).value)">
+              </div>
+            </div>
+          </div>
+
+          @if (formHataMesaji()) {
+            <div class="alert-error">{{ formHataMesaji() }}</div>
+          }
+
+          <div class="checkout-summary">
+            <div class="total-info">
+              <span>Ödenecek Toplam Tutar</span>
+              <strong>{{ toplamTutar() }} TL</strong>
+            </div>
+            <button
+              type="button"
+              class="btn-pay"
+              [disabled]="satinAlmaYukleniyor()"
+              (click)="satinAlmayiTamamla()">
+              {{ satinAlmaYukleniyor() ? 'İşlem Yapılıyor...' : 'Ödemeyi Tamamla ve Bilet Kes ✔' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+  <!-- Adım 1: Sefer, Koltuk ve Yolcu Seçimi -->
+
   <!-- Seyahat Tipi Seçimi -->
-  <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-    <button
-      type="button"
-      class="btn-select"
-      [class.active]="seyahatTipi() === 'TEK_YON'"
-      (click)="seyahatTipiDegistir('TEK_YON')">
+  <div class="secim-grubu" role="radiogroup" aria-label="Seyahat tipi" style="margin-bottom: 12px;">
+    <label class="secim" [class.secili]="seyahatTipi() === 'TEK_YON'">
+      <input type="radio" name="seyahatTipi" [checked]="seyahatTipi() === 'TEK_YON'"
+             (change)="seyahatTipiDegistir('TEK_YON')" />
       Tek Yön
-    </button>
-    <button
-      type="button"
-      class="btn-select"
-      [class.active]="seyahatTipi() === 'GIDIS_DONUS'"
-      (click)="seyahatTipiDegistir('GIDIS_DONUS')">
+    </label>
+    <label class="secim" [class.secili]="seyahatTipi() === 'GIDIS_DONUS'">
+      <input type="radio" name="seyahatTipi" [checked]="seyahatTipi() === 'GIDIS_DONUS'"
+             (change)="seyahatTipiDegistir('GIDIS_DONUS')" />
       Gidiş - Dönüş
-    </button>
+    </label>
   </div>
 
   <!-- Arama Formu -->
@@ -59,6 +240,10 @@
 
   <!-- Gidiş Seferleri Sonuçları -->
   <div class="results-container">
+    @if (aramaHataMesaji()) {
+      <div class="no-result arama-hata">{{ aramaHataMesaji() }}</div>
+    }
+
     @if (yukleniyor()) {
       <div class="loading">Seferler aranıyor...</div>
     }
@@ -87,8 +272,8 @@
               <span><strong>Varış:</strong> {{ sefer.varisTerminali }}</span>
             </div>
             <div class="time">
-              🕒 <strong>Kalkış:</strong> {{ sefer.kalkisZamani | date:'dd.MM.yyyy HH:mm' }} 
-              &nbsp;|&nbsp; 
+              🕒 <strong>Kalkış:</strong> {{ sefer.kalkisZamani | date:'dd.MM.yyyy HH:mm' }}
+              &nbsp;|&nbsp;
               🏁 <strong>Tahmini Varış:</strong> {{ getTahminiVaris(sefer.kalkisZamani, sefer.tahminiSureDakika || 300) | date:'HH:mm' }}
             </div>
           </div>
@@ -208,210 +393,86 @@
                   </div>
                 </div>
 
-                <!-- Sağ: Dinamik Yolcu Bilgisi, Ödeme ve Kesilen Bilet Özeti -->
+                <!-- Sağ: Gidiş Yolcu Bilgileri -->
                 <div class="passenger-form-box">
-                  @if (kesilenSiparis(); as siparis) {
-                    <div class="ticket-receipt">
-                      <div class="receipt-header">
-                        <span class="badge-ok">✅ Ödeme Başarılı • Biletleriniz Kesildi</span>
-                        <h3>Sipariş Özeti (#{{ siparis.siparisId }})</h3>
-                        <p>Ödeme No: #{{ siparis.odemeId }} | Durum: {{ siparis.odemeDurumu }}</p>
-                      </div>
+                  <h3>{{ seyahatTipi() === 'GIDIS_DONUS' ? 'Gidiş Yolcu Bilgileri' : 'Yolcu Bilgileri' }}</h3>
 
-                      <div class="receipt-tickets">
-                        @for (bilet of siparis.biletler; track bilet.biletId) {
-                          <div class="receipt-ticket-item">
-                            <div>
-                              <strong>
-                                @if (bilet.yon && bilet.yon !== 'TEK_YON') {
-                                  [{{ bilet.yon === 'GIDIS' ? 'Gidiş' : 'Dönüş' }}]
-                                }
-                                Koltuk {{ bilet.koltukNo }} — {{ bilet.yolcuAdSoyad }}
-                              </strong>
-                              <span>Bilet No: #{{ bilet.biletId }} • T.C.: {{ bilet.yolcuTc }} ({{ bilet.cinsiyet }})</span>
-                            </div>
-                            <span class="ticket-price">{{ bilet.biletFiyati }} TL</span>
-                          </div>
-                        }
-                      </div>
-
-                      <div class="receipt-footer">
-                        <strong>Ödenen Toplam Tutar: {{ siparis.toplamTutar }} TL</strong>
-                        <button type="button" class="btn-new-booking" (click)="kesilenSiparis.set(null)">
-                          Yeni Bilet Seç
-                        </button>
-                      </div>
+                  @if (yolcular().length === 0) {
+                    <div class="empty-selection">
+                      Soldaki otobüs şemasından koltuk seçtiğinizde her koltuk için yolcu bilgi formu burada açılacaktır.
                     </div>
                   } @else {
-                    <h3>
-                      {{ odemeAdimiAcik() ? 'Ödeme Bilgileri' : (seyahatTipi() === 'GIDIS_DONUS' ? 'Gidiş Yolcu Bilgileri' : 'Yolcu Bilgileri') }}
-                    </h3>
+                    <div class="passenger-list">
+                      @for (yolcu of yolcular(); track yolcu.koltukNo) {
+                        <div class="passenger-card">
+                          <div class="passenger-card-header">
+                            <span class="seat-badge">🪑 Koltuk No: {{ yolcu.koltukNo }}</span>
+                            <button
+                              type="button"
+                              class="btn-remove-seat"
+                              (click)="koltukTikla({ koltukNo: yolcu.koltukNo, koltukTipi: '', koltukDuzeni: '', dolu: false, cinsiyet: null })">
+                              Kaldır ✕
+                            </button>
+                          </div>
 
-                    @if (yolcular().length === 0) {
-                      <div class="empty-selection">
-                        Soldaki otobüs şemasından koltuk seçtiğinizde her koltuk için yolcu bilgi formu burada açılacaktır.
-                      </div>
-                    } @else if (!odemeAdimiAcik()) {
-                      <div class="passenger-list">
-                        @for (yolcu of yolcular(); track yolcu.koltukNo) {
-                          <div class="passenger-card">
-                            <div class="passenger-card-header">
-                              <span class="seat-badge">🪑 Koltuk No: {{ yolcu.koltukNo }}</span>
-                              <button
-                                type="button"
-                                class="btn-remove-seat"
-                                (click)="koltukTikla({ koltukNo: yolcu.koltukNo, koltukTipi: '', koltukDuzeni: '', dolu: false, cinsiyet: null })">
-                                Kaldır ✕
-                              </button>
+                          <div class="passenger-fields">
+                            <div class="field">
+                              <label>Ad Soyad *</label>
+                              <input
+                                type="text"
+                                placeholder="Örn: Ahmet Yılmaz"
+                                [ngModel]="yolcu.yolcuAdSoyad"
+                                (ngModelChange)="yolcuGuncelle(yolcu.koltukNo, 'yolcuAdSoyad', $event)">
                             </div>
 
-                            <div class="passenger-fields">
+                            <div class="field-row">
                               <div class="field">
-                                <label>Ad Soyad *</label>
+                                <label>T.C. Kimlik No *</label>
                                 <input
                                   type="text"
-                                  placeholder="Örn: Ahmet Yılmaz"
-                                  [ngModel]="yolcu.yolcuAdSoyad"
-                                  (ngModelChange)="yolcuGuncelle(yolcu.koltukNo, 'yolcuAdSoyad', $event)">
+                                  maxlength="11"
+                                  placeholder="11 haneli T.C. No"
+                                  [ngModel]="yolcu.yolcuTc"
+                                  (ngModelChange)="yolcuGuncelle(yolcu.koltukNo, 'yolcuTc', $event)">
                               </div>
 
-                              <div class="field-row">
-                                <div class="field">
-                                  <label>T.C. Kimlik No *</label>
-                                  <input
-                                    type="text"
-                                    maxlength="11"
-                                    placeholder="11 haneli T.C. No"
-                                    [ngModel]="yolcu.yolcuTc"
-                                    (ngModelChange)="yolcuGuncelle(yolcu.koltukNo, 'yolcuTc', $event)">
-                                </div>
-
-                                <div class="field">
-                                  <label>Cinsiyet *</label>
-                                  <select
-                                    [ngModel]="yolcu.cinsiyet"
-                                    (ngModelChange)="yolcuGuncelle(yolcu.koltukNo, 'cinsiyet', $event)">
-                                    <option value="">Seçiniz</option>
-                                    <option value="E">Erkek</option>
-                                    <option value="K">Kadın</option>
-                                  </select>
-                                </div>
+                              <div class="field">
+                                <label>Cinsiyet *</label>
+                                <select
+                                  [ngModel]="yolcu.cinsiyet"
+                                  (ngModelChange)="yolcuGuncelle(yolcu.koltukNo, 'cinsiyet', $event)">
+                                  <option value="">Seçiniz</option>
+                                  <option value="E">Erkek</option>
+                                  <option value="K">Kadın</option>
+                                </select>
                               </div>
                             </div>
                           </div>
-                        }
-                      </div>
-
-                      @if (seyahatTipi() === 'GIDIS_DONUS') {
-                        <div class="empty-selection" style="margin-top: 10px;">
-                          Aşağıdaki <strong>2. Dönüş Seferleri</strong> bölümünden dönüş seferi ve koltuğunuzu seçtikten sonra ödemeye geçebilirsiniz.
                         </div>
                       }
+                    </div>
 
-                      @if (formHataMesaji()) {
-                        <div class="alert-error">{{ formHataMesaji() }}</div>
-                      }
-
-                      <div class="checkout-summary">
-                        <div class="total-info">
-                          <span>
-                            Gidiş: {{ yolcular().length }} Koltuk × {{ sefer.tabanFiyat }} TL
-                            @if (seyahatTipi() === 'GIDIS_DONUS' && seciliDonusSeferi(); as ds) {
-                              | Dönüş: {{ donusYolcular().length }} Koltuk × {{ ds.tabanFiyat }} TL
-                            }
-                          </span>
-                          <strong>Toplam: {{ toplamTutarHesapla(sefer.tabanFiyat) }} TL</strong>
-                        </div>
-                        <button type="button" class="btn-continue" (click)="devamEt(sefer)">
-                          Bilgileri Onayla ve Devam Et ➔
-                        </button>
-                      </div>
-                    } @else {
-                      <div class="payment-box">
-                        <div class="selected-passengers-bar">
-                          <span>
-                            Gidiş: <strong>{{ yolcular().length }} koltuk</strong>
-                            @if (seyahatTipi() === 'GIDIS_DONUS') {
-                              | Dönüş: <strong>{{ donusYolcular().length }} koltuk</strong>
-                            }
-                          </span>
-                          <button type="button" class="btn-back-step" (click)="odemeAdimiAcik.set(false); formHataMesaji.set(null)">
-                            ← Yolcu Bilgilerine Dön
-                          </button>
-                        </div>
-
-                        <div class="payment-fields">
-                          <div class="field">
-                            <label>Ödeme Yöntemi</label>
-                            <select [ngModel]="odemeYontemi()" (ngModelChange)="odemeYontemi.set($event)">
-                              <option value="KREDI_KARTI">Kredi / Banka Kartı</option>
-                            </select>
-                          </div>
-
-                          <div class="field">
-                            <label>Kart Üzerindeki Ad Soyad *</label>
-                            <input
-                              type="text"
-                              placeholder="Örn: AHMET YILMAZ"
-                              [ngModel]="kartSahibi()"
-                              (ngModelChange)="kartSahibi.set($event)">
-                          </div>
-
-                          <div class="field">
-                            <label>Kart Numarası (16 Hane) *</label>
-                            <input
-                              type="text"
-                              inputmode="numeric"
-                              maxlength="19"
-                              placeholder="4543 1234 5678 9012"
-                              [value]="kartNo()"
-                              (input)="kartNoGuncelle($any($event.target).value)">
-                          </div>
-
-                          <div class="field-row">
-                            <div class="field">
-                              <label>Son Kullanma (AA/YY) *</label>
-                              <input
-                                type="text"
-                                inputmode="numeric"
-                                maxlength="5"
-                                placeholder="09/30"
-                                [value]="sonKullanma()"
-                                (input)="sonKullanmaGuncelle($any($event.target).value)">
-                            </div>
-
-                            <div class="field">
-                              <label>CVV *</label>
-                              <input
-                                type="text"
-                                inputmode="numeric"
-                                maxlength="3"
-                                placeholder="123"
-                                [value]="cvv()"
-                                (input)="cvvGuncelle($any($event.target).value)">
-                            </div>
-                          </div>
-                        </div>
-
-                        @if (formHataMesaji()) {
-                          <div class="alert-error">{{ formHataMesaji() }}</div>
-                        }
-
-                        <div class="checkout-summary">
-                          <div class="total-info">
-                            <span>Ödenecek Toplam Tutar</span>
-                            <strong>{{ toplamTutarHesapla(sefer.tabanFiyat) }} TL</strong>
-                          </div>
-                          <button
-                            type="button"
-                            class="btn-pay"
-                            [disabled]="satinAlmaYukleniyor()"
-                            (click)="satinAlmayiTamamla(sefer)">
-                            {{ satinAlmaYukleniyor() ? 'İşlem Yapılıyor...' : 'Ödemeyi Tamamla ve Bilet Kes ✔' }}
-                          </button>
-                        </div>
+                    @if (seyahatTipi() === 'GIDIS_DONUS') {
+                      <div class="info-note">
+                        Sıradaki adım: aşağıdaki <strong>2. Dönüş Seferleri</strong> bölümünden dönüş seferi ve koltuğunuzu seçin. Ödemeye oradan geçebilirsiniz.
                       </div>
                     }
+                  }
+
+                  @if (formHataMesaji() && hataGidisPanelinde()) {
+                    <div class="alert-error">{{ formHataMesaji() }}</div>
+                  }
+
+                  @if (seyahatTipi() === 'TEK_YON' && yolcular().length > 0) {
+                    <div class="checkout-summary">
+                      <div class="total-info">
+                        <span>{{ yolcular().length }} Koltuk × {{ sefer.tabanFiyat }} TL</span>
+                        <strong>Toplam: {{ toplamTutar() }} TL</strong>
+                      </div>
+                      <button type="button" class="btn-continue" (click)="odemeyeGec()">
+                        Bilgileri Onayla ve Ödemeye Geç ➔
+                      </button>
+                    </div>
                   }
                 </div>
               </div>
@@ -628,18 +689,22 @@
                           </div>
                         }
                       </div>
+                    }
 
-                      @if (seciliGidisSeferi(); as gs) {
-                        <div class="checkout-summary">
-                          <div class="total-info">
-                            <span>Gidiş + Dönüş Toplam</span>
-                            <strong>{{ toplamTutarHesapla(gs.tabanFiyat) }} TL</strong>
-                          </div>
-                          <button type="button" class="btn-continue" (click)="devamEt(gs)">
-                            Bilgileri Onayla ve Ödemeye Geç ➔
-                          </button>
+                    @if (formHataMesaji() && !hataGidisPanelinde()) {
+                      <div class="alert-error">{{ formHataMesaji() }}</div>
+                    }
+
+                    @if (donusYolcular().length > 0) {
+                      <div class="checkout-summary">
+                        <div class="total-info">
+                          <span>Gidiş + Dönüş Toplam</span>
+                          <strong>{{ toplamTutar() }} TL</strong>
                         </div>
-                      }
+                        <button type="button" class="btn-continue" (click)="odemeyeGec()">
+                          Bilgileri Onayla ve Ödemeye Geç ➔
+                        </button>
+                      </div>
                     }
                   </div>
                 </div>
@@ -650,4 +715,5 @@
       }
     }
   </div>
+  }
 </div>

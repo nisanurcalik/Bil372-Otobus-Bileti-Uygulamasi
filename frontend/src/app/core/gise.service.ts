@@ -74,7 +74,7 @@ export interface UyeBilgisi {
   musteri_id: number;
   ad_soyad: string;
   tc_kimlik_no: string;
-  cinsiyet: 'E' | 'K';
+  cinsiyet: 'E' | 'K' | null; // hesapta cinsiyet girilmemişse null
   telefon: string | null;
   eposta: string;
 }

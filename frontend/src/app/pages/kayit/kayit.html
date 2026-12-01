@@ -18,6 +18,22 @@
       </label>
     </div>
 
+    <div class="satir">
+      <label>
+        T.C. Kimlik No
+        <input name="tcKimlikNo" [(ngModel)]="bilgi.tcKimlikNo" required pattern="[0-9]{11}" maxlength="11"
+               inputmode="numeric" placeholder="11 haneli" autocomplete="off" />
+      </label>
+      <label>
+        Cinsiyet
+        <select name="cinsiyet" [(ngModel)]="bilgi.cinsiyet" required>
+          <option value="" disabled>Seçiniz</option>
+          <option value="K">Kadın</option>
+          <option value="E">Erkek</option>
+        </select>
+      </label>
+    </div>
+
     <label>
       E-posta
       <input type="email" name="eposta" [(ngModel)]="bilgi.eposta" required email maxlength="100" autocomplete="email" />

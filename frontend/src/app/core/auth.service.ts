@@ -14,6 +14,8 @@ export interface Kullanici {
   eposta: string;
   telefon: string | null;
   rol: Rol;
+  tcKimlikNo: string | null; // maskeli (182******90); hesapta TC yoksa null
+  cinsiyet: 'E' | 'K' | null;
 }
 
 export interface KayitBilgisi {
@@ -22,6 +24,16 @@ export interface KayitBilgisi {
   eposta: string;
   sifre: string;
   telefon: string;
+  tcKimlikNo: string;
+  cinsiyet: 'E' | 'K' | '';
+}
+
+export interface ProfilBilgisi {
+  ad: string;
+  soyad: string;
+  telefon: string;
+  tcKimlikNo?: string; // yalnızca hesapta TC yoksa gönderilir (bir kez eklenir)
+  cinsiyet?: 'E' | 'K' | '';
 }
 
 interface GirisYaniti {
@@ -69,13 +81,22 @@ export class AuthService {
   }
 
   // Kimlik token'dan alınır; dönen güncel bilgi oturuma yazılır (üst bardaki ad da güncellenir)
-  profilGuncelle(bilgi: { ad: string; soyad: string; telefon: string }): Observable<Kullanici> {
+  profilGuncelle(bilgi: ProfilBilgisi): Observable<Kullanici> {
     return this.http.put<Kullanici>(`${API_URL}/auth/profil`, bilgi).pipe(
-      tap((kullanici) => {
-        localStorage.setItem(KULLANICI_ANAHTARI, JSON.stringify(kullanici));
-        this.aktifKullanici.set(kullanici);
-      }),
+      tap((kullanici) => this.kullaniciyiKaydet(kullanici)),
     );
+  }
+
+  // Oturumdaki kullanıcı bilgisini sunucudan tazeler (localStorage'daki kopya eski kalmış olabilir)
+  bilgileriYenile(): Observable<Kullanici> {
+    return this.http.get<Kullanici>(`${API_URL}/auth/ben`).pipe(
+      tap((kullanici) => this.kullaniciyiKaydet(kullanici)),
+    );
+  }
+
+  private kullaniciyiKaydet(kullanici: Kullanici): void {
+    localStorage.setItem(KULLANICI_ANAHTARI, JSON.stringify(kullanici));
+    this.aktifKullanici.set(kullanici);
   }
 
   sifreDegistir(mevcutSifre: string, yeniSifre: string): Observable<void> {
