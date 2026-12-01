@@ -38,7 +38,7 @@ import jakarta.servlet.http.HttpServletResponse;
 /*JWT tabanlı, oturumsuz (stateless) güvenlik ayarları.
 Token'daki "rol" claim'i ROLE_<rol> yetkisine çevrilir; hasRole("YONETICI") gibi kontroller bununla çalışır.
 
-Yetki iki katmanlı: aşağıdaki URL kuralları + her controller'da @PreAuthorize (@EnableMethodSecurity).
+Yetki iki katmanlı: aşağıdaki URL kuralları + rol gerektiren her controller'da @PreAuthorize (@EnableMethodSecurity).
 Kaynak bazlı kurallar (kendi bileti, kendi şubesi, yetki seviyesi) servislerde kontrol edilir.
 401/403 yanıtları da diğer hatalar gibi { "mesaj": "..." } biçiminde döner.*/
 @Configuration

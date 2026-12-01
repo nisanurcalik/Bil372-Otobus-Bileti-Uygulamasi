@@ -1,7 +1,7 @@
 package com.otobusbileti.backend.service;
 
 /*Yönetici raporları. Hesaplamaların hepsi V307'deki view'larda yapılır; burada yalnızca filtre,
-sıralama ve satır sınırı uygulanır. Rapor ekranları Hafta 6'da bu endpoint'leri kullanacak.*/
+sıralama ve satır sınırı uygulanır.*/
 
 import java.time.LocalDate;
 import java.util.ArrayList;
