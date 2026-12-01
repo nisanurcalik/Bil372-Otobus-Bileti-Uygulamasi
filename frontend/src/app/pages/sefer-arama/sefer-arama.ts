@@ -443,6 +443,34 @@ export class SeferArama {
     this.odemeAdimiAcik.set(true);
   }
 
+  kartNoGuncelle(deger: string) {
+    const rakamlar = deger.replace(/\D/g, '').slice(0, 16);
+    const formatli = rakamlar.replace(/(.{4})/g, '$1 ').trim();
+    this.kartNo.set(formatli);
+  }
+
+  sonKullanmaGuncelle(deger: string) {
+    const onceki = this.sonKullanma();
+    if (onceki.endsWith('/') && deger.length < onceki.length) {
+      this.sonKullanma.set(deger.replace(/\D/g, ''));
+      return;
+    }
+
+    const rakamlar = deger.replace(/\D/g, '').slice(0, 4);
+    if (rakamlar.length >= 2) {
+      const ay = rakamlar.slice(0, 2);
+      const yil = rakamlar.slice(2, 4);
+      this.sonKullanma.set(`${ay}/${yil}`);
+    } else {
+      this.sonKullanma.set(rakamlar);
+    }
+  }
+
+  cvvGuncelle(deger: string) {
+    this.cvv.set(deger.replace(/\D/g, '').slice(0, 3));
+  }
+
+ 
   satinAlmayiTamamla(sefer: Sefer) {
     this.formHataMesaji.set(null);
 
@@ -457,7 +485,7 @@ export class SeferArama {
         return;
       }
       if (!/^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(this.sonKullanma().trim())) {
-        this.formHataMesaji.set('Son kullanma tarihini AA/YY formatında giriniz (Örn: 09/28).');
+        this.formHataMesaji.set('Son kullanma tarihini AA/YY formatında giriniz (Örn: 09/30).');
         return;
       }
       if (!/^[0-9]{3}$/.test(this.cvv().trim())) {

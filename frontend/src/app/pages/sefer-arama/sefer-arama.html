@@ -361,10 +361,11 @@
                             <label>Kart Numarası (16 Hane) *</label>
                             <input
                               type="text"
+                              inputmode="numeric"
                               maxlength="19"
                               placeholder="4543 1234 5678 9012"
-                              [ngModel]="kartNo()"
-                              (ngModelChange)="kartNo.set($event)">
+                              [value]="kartNo()"
+                              (input)="kartNoGuncelle($any($event.target).value)">
                           </div>
 
                           <div class="field-row">
@@ -372,20 +373,22 @@
                               <label>Son Kullanma (AA/YY) *</label>
                               <input
                                 type="text"
+                                inputmode="numeric"
                                 maxlength="5"
-                                placeholder="09/28"
-                                [ngModel]="sonKullanma()"
-                                (ngModelChange)="sonKullanma.set($event)">
+                                placeholder="09/30"
+                                [value]="sonKullanma()"
+                                (input)="sonKullanmaGuncelle($any($event.target).value)">
                             </div>
 
                             <div class="field">
                               <label>CVV *</label>
                               <input
                                 type="text"
+                                inputmode="numeric"
                                 maxlength="3"
                                 placeholder="123"
-                                [ngModel]="cvv()"
-                                (ngModelChange)="cvv.set($event)">
+                                [value]="cvv()"
+                                (input)="cvvGuncelle($any($event.target).value)">
                             </div>
                           </div>
                         </div>
