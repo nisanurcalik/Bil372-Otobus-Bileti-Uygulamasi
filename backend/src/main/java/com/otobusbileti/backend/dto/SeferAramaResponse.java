@@ -13,13 +13,22 @@ public class SeferAramaResponse {
     private LocalDateTime kalkisZamani;
     private BigDecimal tabanFiyat;
     private String otobusModeli; //yöneticiyi ilgilendiriyo, yolcuyu değil
-    private Integer bosKoltukSayisi; 
+    private Integer bosKoltukSayisi;
+    private Integer tahminiSureDakika;
 
     public SeferAramaResponse() {}
 
     public SeferAramaResponse(Long seferId, String guzergahAdi, String kalkisTerminali, 
                               String varisTerminali, LocalDateTime kalkisZamani, 
                               BigDecimal tabanFiyat, String otobusModeli, Integer bosKoltukSayisi) {
+        this(seferId, guzergahAdi, kalkisTerminali, varisTerminali, kalkisZamani,
+                tabanFiyat, otobusModeli, bosKoltukSayisi, null);
+    }
+
+    public SeferAramaResponse(Long seferId, String guzergahAdi, String kalkisTerminali, 
+                              String varisTerminali, LocalDateTime kalkisZamani, 
+                              BigDecimal tabanFiyat, String otobusModeli, Integer bosKoltukSayisi,
+                              Integer tahminiSureDakika) {
         this.seferId = seferId;
         this.guzergahAdi = guzergahAdi;
         this.kalkisTerminali = kalkisTerminali;
@@ -28,6 +37,7 @@ public class SeferAramaResponse {
         this.tabanFiyat = tabanFiyat;
         this.otobusModeli = otobusModeli;
         this.bosKoltukSayisi = bosKoltukSayisi;
+        this.tahminiSureDakika = tahminiSureDakika;
     }
 
     public Long getSeferId() { return seferId; }
@@ -53,4 +63,7 @@ public class SeferAramaResponse {
 
     public Integer getBosKoltukSayisi() { return bosKoltukSayisi; }
     public void setBosKoltukSayisi(Integer bosKoltukSayisi) { this.bosKoltukSayisi = bosKoltukSayisi; }
+
+    public Integer getTahminiSureDakika() { return tahminiSureDakika; }
+    public void setTahminiSureDakika(Integer tahminiSureDakika) { this.tahminiSureDakika = tahminiSureDakika; }
 }

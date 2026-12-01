@@ -38,7 +38,8 @@ public class SeferService {
                 s.kalkis_zamani,
                 s.taban_fiyat,
                 o.model AS otobus_modeli,
-                CAST(COUNT(DISTINCT k.koltuk_no) - COUNT(DISTINCT b.koltuk_no) AS INTEGER) AS bos_koltuk_sayisi
+                CAST(COUNT(DISTINCT k.koltuk_no) - COUNT(DISTINCT b.koltuk_no) AS INTEGER) AS bos_koltuk_sayisi,
+                g.tahmini_sure AS tahmini_sure_dakika
             FROM sefer s
             JOIN guzergah g ON s.guzergah_id = g.guzergah_id
             JOIN terminal kt ON g.kalkis_terminal_id = kt.terminal_id
@@ -51,7 +52,7 @@ public class SeferService {
               AND DATE(s.kalkis_zamani) = ?
               AND s.sefer_durumu = 'AKTIF'
               AND s.kalkis_zamani > %s
-            GROUP BY s.sefer_id, g.guzergah_adi, kt.terminal_adi, vt.terminal_adi, s.kalkis_zamani, s.taban_fiyat, o.model
+            GROUP BY s.sefer_id, g.guzergah_adi, kt.terminal_adi, vt.terminal_adi, s.kalkis_zamani, s.taban_fiyat, o.model, g.tahmini_sure
             ORDER BY s.kalkis_zamani ASC
         """.formatted(IptalService.SIMDI); // kalkışı geçmiş seferler listelenmez (Türkiye saati)
 
@@ -64,7 +65,8 @@ public class SeferService {
                 rs.getTimestamp("kalkis_zamani").toLocalDateTime(),
                 rs.getBigDecimal("taban_fiyat"),
                 rs.getString("otobus_modeli"),
-                rs.getInt("bos_koltuk_sayisi")
+                rs.getInt("bos_koltuk_sayisi"),
+                rs.getInt("tahmini_sure_dakika")
         ), kalkisSehirId, varisSehirId, java.sql.Date.valueOf(tarih));
     }
 
