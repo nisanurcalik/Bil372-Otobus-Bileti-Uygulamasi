@@ -38,3 +38,7 @@ Seed data'daki hesapların hepsinin şifresi `Test1234!`:
 Her il İstanbul ve Ankara'ya bağlıdır; seferler migration'ın çalıştığı günden 75 gün öncesi ile
 45 gün sonrası arasındadır. Otobüs ve personel hatta özeldir, aynı otobüs/şoför/muavin çakışan
 iki seferde yer almaz.
+
+`V311__satis_verisi_buyutme.sql` mevcut seferlere toplu ek satış üretir; ana işlem tablolarının
+(sipariş, ödeme, bilet) her biri 250.000 satırın üzerine çıkar. Dağılım V308 ile aynıdır, koltuklar
+yalnızca boş koltuklardan atanır.
